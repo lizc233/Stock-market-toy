@@ -1,0 +1,36 @@
+services:
+  quantagent:
+    build: .
+    env_file:
+      - .env
+    volumes:
+      - quantagent_data:/home/appuser/.quantagent
+    tty: true
+    stdin_open: true
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    profiles:
+      - ollama
+
+  quantagent-ollama:
+    build: .
+    env_file:
+      - .env
+    environment:
+      - QUANTAGENT_LLM_PROVIDER=ollama
+      - OLLAMA_BASE_URL=http://ollama:11434/v1
+    volumes:
+      - quantagent_data:/home/appuser/.quantagent
+    depends_on:
+      - ollama
+    tty: true
+    stdin_open: true
+    profiles:
+      - ollama
+
+volumes:
+  quantagent_data:
+  ollama_data:
