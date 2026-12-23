@@ -1,7 +1,8 @@
 param(
     [switch]$NoBrowser,
     [switch]$ResearchV2,
-    [switch]$HistoryPersistence
+    [switch]$HistoryPersistence,
+    [switch]$MarketAnalysis
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,11 +34,14 @@ Get-Content -LiteralPath $apiEnv | ForEach-Object {
 
 New-Item -ItemType Directory -Path $runPath -Force | Out-Null
 
-if ($ResearchV2 -or $HistoryPersistence) {
+if ($ResearchV2 -or $HistoryPersistence -or $MarketAnalysis) {
     [Environment]::SetEnvironmentVariable("RESEARCH_V2_ENABLED", "true", "Process")
 }
 if ($HistoryPersistence) {
     [Environment]::SetEnvironmentVariable("RESEARCH_HISTORY_PERSISTENCE_ENABLED", "true", "Process")
+}
+if ($MarketAnalysis) {
+    [Environment]::SetEnvironmentVariable("RESEARCH_ANALYSIS_ENABLED", "true", "Process")
 }
 
 $apiProcess = Start-Process -FilePath $venvPython `

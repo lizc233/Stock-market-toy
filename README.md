@@ -137,6 +137,8 @@ Pop-Location
 
 ### 现有功能操作
 
+B3已提供可选NDX独立Trend/Risk分析API及MySQL不可变归档。先停止旧服务，再用`powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence -MarketAnalysis`启动；本机已验证并迁移，新环境需先显式迁移。可在后端`/api/docs`调用`POST /api/research/analysis/runs`，默认不请求广度、不调用AI。完整成分来源仍未就绪，广度明确降级；新的三维页面将在B4接入。详见[B3交付记录](docs/stage-b3-delivery.md)。
+
 1. 双击 `start.bat`，打开 `http://127.0.0.1:3000/research`。
 2. 点击左侧分组，页面会自动获取该组行情。
 3. 点击“刷新行情”可主动更新；60 秒内重复点击仍使用缓存，正常缓存时间为 10 分钟。
@@ -217,6 +219,8 @@ Pop-Location
 ## 上传 GitHub 前
 
 本项目使用根目录统一 Git 仓库，前端和后端均作为普通源码目录跟踪。提交与推送请在项目根目录执行，目标仓库为 <https://github.com/lizc233/Stock-market-toy>。
+
+新增研究脚本没有被忽略，但未跟踪文件（`git status`显示`??`）不会自动进入只包含已跟踪修改的提交。需要把`services/api/scripts`及其依赖的新研究模块、SQL、测试和文档一起加入版本管理；本轮脚本已暂存为`A`，尚未提交/推送。不要只上传脚本而遗漏导入模块；IDE请选择项目根仓库及“未版本化文件”。
 
 本机整合前保留的两个上游 Git 元数据目录已备份到 `.run/repository-metadata-backup/`，其中包含整合前的本地提交记录；该目录不上传 GitHub。普通克隆本项目不需要这些备份。
 

@@ -4,6 +4,8 @@
 
 ## 模块职责
 
+B1新增纯计算模块：`analysis_config.py`负责冻结并验证分组权重、饱和尺度和250日种子窗口，产生配置哈希；`dimension_indicators.py`在显式交易日轴上计算原始指标、逐项就绪和MACD观察字段；`dimensions.py`检查指数身份、质量/日期/版本门禁后分别评分，并记录算法源码哈希。它们尚未接入API或研究页，不替换旧`market.py`/`assessment.py`。
+
 - `instruments.py`：NDX/IXIC身份、供应商符号、纽约时区、价格指数与成交量口径。禁止用QQQ替代NDX。
 - `config.py`：校验功能开关、来源顺序、缓存/冷却、日历缓冲和质量阈值；生成配置指纹。只读取环境，不写`.env`。
 - `providers.py`：薄适配器调用现有AKShare/yfinance下载；保留原始行与来源参数。不补价，不计算评分。
@@ -76,7 +78,7 @@ MySQL DDL会隐式提交。失败脚本记录已完成步骤，保留表和错�
 
 - 独立测试库：`stock_market_toy_test_a4_718195872c`，测试数据明确为fixture，不作真实行情展示。测试库保留用于复核，本轮不删除。
 - 官方Nasdaq页面实际提供2026/2027：各251个常规交易日、逐日与库一致；2020–2025未完成官方独立核对。证据见`calendar_verification.json`和`docs/nasdaq-calendar-comparison.md`。
-- Yahoo保持`not_verified`，没有在本轮重试或伪造成功；历史质量规则通过不等于跨源价格确认。
+- A4–A5交付时Yahoo保持`not_verified`，当时未重试；后续B0真实小样本尝试返回空结果，仍为未验证。历史质量规则通过不等于跨源价格确认，分阶段证据见交付记录。
 - 长周期预热按缺口后的连续有效交易日；空缺不前填/后填，指数成交量不解释为成分股总量或资金净流入。
 
 ## 修改记录（本轮）
@@ -103,3 +105,99 @@ MySQL DDL会隐式提交。失败脚本记录已完成步骤，保留表和错�
 后端按`pytest tests -k test_research`最终复核124项通过（1244项未选），含独立MySQL集成测试；前端typecheck和独立目录构建通过。浏览器验证查询、归档及390px布局；尚未逐个进行浏览器故障注入。故意篡改payload的测试批次使用独立配置指纹，避免被下一轮测试误选为正常缓存，生产仍拒绝损坏归档。
 
 后续修改按“文件 → 原因 → 验证结果 → 未验证边界”追加记录。接口或缓存改变时同步调用图；日历证据只能在真实抓取与逐日比较后更新，不能用fixture测试替代来源验证。完整本轮结果见交付记录。
+
+## B0增补：成分来源可行性（仅验证工具）
+
+`scripts/verify_breadth_sources.py`是独立CLI，不被行情API、前端或缓存服务导入；它不读写数据库，不调用AI，也不注册任何新评分。
+
+```text
+CLI（固定3个样本：NVDA/AAPL/GOOG）
+  → 一份Nasdaq当前名单（原始响应与数量检查，发行人ID未知）
+  → 原始新浪编码日线 → 复用已安装AKShare解码器 → 原始CSV
+  → 原始新浪f/c因子 → 官方拆股公告对照（仅核验，不生成研究价格）
+  → 交易日标签/日期轴/重复/OHLC/缺口/异常观察
+  → 一次Yahoo NVDA尝试（真实空结果，仍未验证）
+  → 本机output/b0目录中的证据、哈希和审计
+
+可选supplement模式
+  → Apple/Alphabet官方文档尝试
+  → 现有HistoryService（仅新浪NDX，repository=None）
+  → 原有质量门禁 → 只读审计与原始快照文件，不写MySQL
+```
+
+没有绕过质量门禁，也没有把CLI证据自动提升为业务来源已批准。原有运行时缓存/降级路径不变。`--review-evidence`仅从已保存原始CSV离线重审，不联网；当前审计显式使用exchange_date标签，避免把解码器的UTC午夜日期转为纽约前一天。初版日期语义错误的主报告保留，修正另存review，不能把错误缺口归咎数据源。
+
+本阶段修改文件及原因：新增验证脚本以隔离真实小样本检查；新增`test_research_b0_contract.py`覆盖日期/缺口/重复及未知发行人语义；修改`three-dimensional-analysis-plan.md`收录用户四项补充，新增`stage-b0-delivery.md`记录真实请求和阻断项。未修改业务模块、SQL或本机.env，B1–B4未实施。
+
+B0及相关回归52项通过，其中新契约7项。真实结果：官方名单101证券；三个新浪样本日期664/664；NDX501/501且250日预热满足；qfq包含非拆股调整及填充行为，不予直接接入；Yahoo空结果、Alphabet官方页403、NVDA额外31.48%涨幅待复核。详情、证据哈希及后续实施建议见[stage-b0-delivery.md](stage-b0-delivery.md)。80%覆盖仅是工程可用性门槛，Risk不是未来亏损概率，发行人未知时不得用证券数量代替。
+
+## B1增补：Trend/Risk纯计算
+
+新增`analysis_config.py`、`dimension_indicators.py`、`dimensions.py`及对应指标/评分测试，原因是旧简单均值RSI/ATR与新Wilder口径不同，不能在旧接口中静默替换。新增`scripts/analyze_index_dimensions.py`和离线读入测试，让真实B0输入能够在无网络、无MySQL情况下复算。
+
+```text
+B0已保存NDX快照 + 人工指定的预期文件SHA256
+  → 离线CLI：校验文件哈希、标的元数据、日历版本
+  → 复用HistoryResult / AuditedHistory（不重新抓取、不写数据库）
+  → calculate_dimensions：目标T、价格指数身份、质量pass与质量版本门禁
+  → calculate_indicators：按审计交易日轴重新对齐，不填缺口
+      → 仅完整且未拒绝的日线；T之后行不参与
+      → 连续尾段取最后250日；SMA种子EMA / Wilder RSI和ATR
+      → 原始值、窗口/就绪、指标公式、MACD观察及输入哈希
+  → 独立Trend/Risk分组评分；质量或预热不足则score=null
+  → 结果JSON + 三个算法模块源码副本；Breadth仍blocked
+```
+
+纯函数不判断“现在是否最新”：调用方必须提供明确T，且与输入批次期待日期/实际末日相符。离线复算旧批次仍标原数据日期，不能被当作实时结果。B3服务未来负责按当前日历取得T。MACD/RSI/ATR在不足250日时原始值可作`provisional_seed`观察，不能生成维度分数。
+
+输出保留实际输入batch_id（没有则null）、源及原始批次provenance、质量版本、配置/输入哈希、算法版本、源码哈希、Python/pandas版本和计算时间。B1只写用户指定的本机结果文件，`analysis_id=null`、`persistence_status=not_persisted_b1`，不能声称已完成B3数据库分析快照。离线CLI拒绝覆盖旧结果，先保留匹配源码再写结果；缓存、换源及旧请求路径未修改。
+
+验证过程：纯指标18项通过 → 指标/评分38项通过 → 加入离线契约后41项通过；整体研究回归结果见[B1交付记录](stage-b1-delivery.md)。真实B0快照离线复算日期2026-12-22，Trend33.52、Risk52.96；规则分未验证预测能力。B1未新增HTTP入口和页面，浏览器故障及B2来源问题仍按原待办保留。
+
+## B2增补：当前广度及样本证据
+
+新增`breadth_analysis.py`负责纯计算、每指标覆盖与排除、当前名单约束、发行人统计和NDX收益比较；新增`constituent_history.py`负责将原始新浪行和生效因子对齐，不使用现金调整项、不填价格、隔离坏点并保留质量版本。未知口径或质量版本不能进入计算；partial必须已完成逐行审计，窗口仍须连续有效。
+
+```text
+有限补证脚本verify_breadth_events.py（仅同三个证券/官方公告/小区间报价）
+  → 保存原始HTTP响应及业务状态，包括HTTP200但数据失败/空表
+  → analyze_breadth_samples.py固定证据锚点校验（之后全离线）
+      → 复用B1 load_history_snapshot取得NDX质量输入
+      → 新浪raw × f[交易日] / f[T]，不用c，不填OHLC
+      → Yahoo Close历史比对（不使用Adj Close；目标日仍缺失）
+      → 逐证券保留来源、日期、调整依据、质量与输入哈希
+      → calculate_current_breadth在完整101成员分母上逐窗口计算
+      → MA20/60/120各自80%门禁；不满足则score=null
+      → 本机结果及对应源码副本；不写数据库、不调用AI
+```
+
+本轮新增三份B2测试、来源补证与样本复算脚本；仅对B1离线脚本提取公共`load_history_snapshot`，保留旧调用接口，未改B1算法、旧breadth接口或页面。模块不自行联网，未增加缓存/任务服务，原运行时降级路径保持不变；B3再接入明确按需任务与缓存，不能把离线工具说成现有HTTP功能。
+
+来源知识更新：Yahoo直接chart的三个历史样本本轮实际可读，但全部缺目标2026-12-22收盘；与先前未成功的yfinance指数路径区分，不能全局标为已验证。AAPL/GOOG历史比较通过严格样本预检，NVDA仍有0.103%价差待解释。11-23异常涨幅获跨源价格佐证，上涨原因仍未知，未自动解除质量隔离。发行人未知时继续显示null。
+
+测试覆盖和失败修正见[stage-b2-delivery.md](stage-b2-delivery.md)。真实样本仅2/101合格，覆盖1.98%、广度不可用；没有下载全量或伪造覆盖，没有绕过80%门槛。B2计算层已实现不等于全市场真实数据验收完成。
+
+## B3增补：分析API、任务与持久化
+
+新增`analysis.py`为进程内单线程编排，`analysis_routes.py`为独立HTTP入口，`analysis_repository.py`为分析快照仓储；`web/server.py`挂载新router，`history_routes.py`增加capabilities分析状态。参数默认不请求广度，真实源未就绪时显式blocked；不调用AI、不抓全部成分。
+
+```text
+POST analysis/runs → 开关/输入校验 → 当前日历目标T
+  → 同键任务去重 / 有效内存或MySQL分析缓存
+  → 单工作线程 → 原HistoryService（复用行情缓存/来源/质量门禁）
+  → calculate_dimensions（固定250日、日期/质量/版本门禁）
+  → 广度未请求或blocked；不得伪造完整分析
+  → 收集对应算法源码并核对哈希
+  → AnalysisRepository事务写分析快照，外键关联真实index_batch_id
+  → GET runs/{id}读取进度 / GET snapshots/{id}只读固定证据
+```
+
+新增002仅增三表；迁移检查改为模块版本上限：旧行情依赖001，分析依赖002。普通请求不执行DDL。算法源全文随快照归档，默认API仅返回版本/哈希，`include_sources=true`按需查看。多维结果及其输入能跨进程读回；旧批次版本未知时不能伪造新版本。
+
+存储子阶段发现MySQL原生JSON浮点再序列化可能改变最后几位，导致原payload哈希不一致，已在`history_repository.py`新增证据编码：JSON外层保存规范文档字符串、校验哈希后解析。旧格式读取保留，不重写历史，不绕过损坏档案。相关旧篡改测试改为实际外层tamper_marker，并新增精度/旧格式/篡改测试。无需修改001列定义，API字段兼容。
+
+缓存最多8项、任务最多32项、失败60秒冷却；键包含目标日、配置、源码/算法、质量/日历版本及是否请求广度，复用时检查源采集时间。持久化关闭时明确memory_only，失败不假称已归档。重启任务状态失效410，固定分析ID仍可读。当前300秒预算只能在源返回后拒绝迟到结果，不保证强制中断第三方阻塞线程；接全量广度前仍需改进有界下载。
+
+本轮修改`start.ps1`、`.env.example`增加可选分析开关；不修改本机.env。独立库验证002幂等、故障续跑、第二库逻辑备份恢复后应用业务库增表，原七表结构和检查时行数一致。脚本暂存仅解决新增文件未跟踪问题，不提交/推送；新脚本依赖的模块也必须随用户提交。
+
+验证：存储20项、初步任务/API26项、最终研究回归226项通过；真实B0快照跨实例/HTTP读回一致；运行中业务API返回partial及真实analysis_id并命中缓存。详细批次、文件、命令、恢复边界及待办见[stage-b3-delivery.md](stage-b3-delivery.md)。B4页面及浏览器故障验证尚未完成，旧页面继续可用。
