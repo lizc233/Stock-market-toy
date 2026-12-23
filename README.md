@@ -100,7 +100,7 @@ QUANTAGENT_DEEP_THINK_LLM=your_available_deepseek_model
 
 ### 2.0 第一阶段 A1–A5：NDX与数据质量
 
-已加入NDX/IXIC注册、来源适配、交易日历、质量审计、可选MySQL批次归档与页面质量面板。默认`RESEARCH_V2_ENABLED=false`及`RESEARCH_HISTORY_PERSISTENCE_ENABLED=false`，本机`.env`不会自动修改。三维评分升级与回测尚未实施。
+已加入NDX/IXIC注册、来源适配、交易日历、质量审计、可选MySQL批次归档与页面质量面板。默认`RESEARCH_V2_ENABLED=false`及`RESEARCH_HISTORY_PERSISTENCE_ENABLED=false`，本机`.env`不会自动修改。独立Trend/Risk、分析归档和三维页面已实现；完整市场广度来源尚未通过验收，历史回测未实施。
 
 本机已完成独立测试库验证和新增表迁移。停止旧服务后，可在根目录执行以下命令启用质量与归档功能，无需修改`.env`：
 
@@ -138,6 +138,8 @@ Pop-Location
 ### 现有功能操作
 
 B3/B4已提供NDX独立Trend/Risk分析API、MySQL不可变归档及三维页面。先停止旧服务，再用`powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence -MarketAnalysis`启动；本机已验证并迁移，新环境需先显式迁移。研究页点击“运行NDX分析”，展开原始指标和公式；只有手动运行才生成任务，不调用AI。完整成分来源仍未就绪，广度明确降级。详见[B3](docs/stage-b3-delivery.md)与[B4交付记录](docs/stage-b4-delivery.md)。
+
+Windows也可先运行`stop.bat`，再双击`start-analysis.bat`启用分析版，无需手工修改`.env`。原`start.bat`保留普通启动行为。新电脑仍需先安装依赖、配置MySQL并完成显式迁移。阶段验收与剩余事项见[B阶段总结](docs/stage-b-summary.md)。
 
 1. 双击 `start.bat`，打开 `http://127.0.0.1:3000/research`。
 2. 点击左侧分组，页面会自动获取该组行情。
@@ -220,7 +222,7 @@ Pop-Location
 
 本项目使用根目录统一 Git 仓库，前端和后端均作为普通源码目录跟踪。提交与推送请在项目根目录执行，目标仓库为 <https://github.com/lizc233/Stock-market-toy>。
 
-新增研究脚本没有被忽略，但未跟踪文件（`git status`显示`??`）不会自动进入只包含已跟踪修改的提交。需要把`services/api/scripts`及其依赖的新研究模块、SQL、测试和文档一起加入版本管理；本轮脚本已暂存为`A`，尚未提交/推送。不要只上传脚本而遗漏导入模块；IDE请选择项目根仓库及“未版本化文件”。
+新增研究脚本及其依赖已随`4a09999`提交并推送。以后新增文件若显示`??`，仍需与依赖模块、SQL、测试和文档一起加入版本管理；只提交已跟踪修改会漏掉它们。不要只上传脚本而遗漏导入模块；IDE请选择项目根仓库及“未版本化文件”。
 
 本机整合前保留的两个上游 Git 元数据目录已备份到 `.run/repository-metadata-backup/`，其中包含整合前的本地提交记录；该目录不上传 GitHub。普通克隆本项目不需要这些备份。
 

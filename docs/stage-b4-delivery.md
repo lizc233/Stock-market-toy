@@ -53,6 +53,8 @@ npx.cmd --yes --package @playwright/cli playwright-cli -s=gushi-b4 run-code --fi
 
 ## GitHub核对与待发布状态
 
+后续更新：用户授权后已通过`4a09999`将完整63文件提交并推送至main；远端哈希一致，新增脚本实际HTTP200可读。下文保留本阶段排查时的历史事实，不再代表当前仍未发布。
+
 用户指出GitHub未更新，本轮实际核对确认：远端`main`为`ba19d4260c2409deb6b9398f46eaa328706b5164`，本地HEAD相同；该提交的`services/api/scripts`仅有`fix_ca_bundle.py`。其他新增脚本当时是暂存A，新模块仍有未跟踪文件，因此GitHub当然不会出现新实现。这不是GitHub延迟或忽略规则错误。
 
 前后端均归属根仓库`D:/AA_gushi`，不是嵌套独立仓库。GitHub匿名目录API本轮限流，未伪造目录读取成功；`git ls-remote`与同一提交的本地树已经给出足够证据。

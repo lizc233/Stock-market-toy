@@ -222,3 +222,9 @@ POST analysis/runs → 开关/输入校验 → 当前日历目标T
 验证脚本`apps/web/scripts/verify-market-dimensions.browser.js`通过Playwright CLI执行真实流程及故障注入，共16项通过。类型检查和独立目录构建通过，390px布局无溢出。截图和实际结果在`output/playwright/b4-*`，测试细项及真实/模拟边界见[stage-b4-delivery.md](stage-b4-delivery.md)。原A4质量面板的来源/数据库/批次读取故障也已在浏览器注入验证，不能称为真实数据库停机演练。
 
 Git排障知识：工作区新增文件暂存A仍未进入HEAD；GitHub只显示已推送提交。远端和本地HEAD同为ba19d42时，不可能显示本地暂存的新脚本。整理提交需包含全部依赖，保留.env/output/依赖目录忽略规则，不强制添加敏感配置；提交和推送按用户授权执行。
+
+## B阶段收尾与当前状态
+
+用户授权后，主实现已通过`4a09999`提交/推送。新增`start-analysis.bat`只转发现有`start.ps1`的ResearchV2、HistoryPersistence、MarketAnalysis三个参数，方便在不改.env的情况下双击启动；普通start.bat保持原行为，需先停止旧服务避免端口冲突。该包装入口不安装依赖或执行DDL。
+
+收尾修正README中“评分尚未实施”和“脚本尚未推送”的过时说明，并给B2/B3/B4历史记录加当前状态指引，避免把各阶段的历史待办重复计为尚未完成。新增[stage-b-summary.md](stage-b-summary.md)统一列出验收、已关闭事项、未关闭数据限制和后续顺序。本轮不调整公式、不新增数据源、不创建测试备份、不清理用户数据。
