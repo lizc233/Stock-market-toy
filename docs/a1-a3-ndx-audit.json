@@ -1,0 +1,279 @@
+{
+  "instrument": {
+    "instrument_id": "US_INDEX:NDX",
+    "symbol": "^NDX",
+    "name": "纳斯达克100",
+    "asset_type": "index",
+    "currency": "USD",
+    "price_unit": "index_point",
+    "price_basis": "price_index",
+    "exchange": "NASDAQ",
+    "exchange_timezone": "America/New_York",
+    "calendar_id": "NASDAQ",
+    "provider_symbols": {
+      "sina": ".NDX",
+      "yahoo": "^NDX"
+    },
+    "volume_semantics": "供应商定义的指数成交量；不等于纳斯达克100成分股总成交量，不能解释为资金净流入，也不用于股票式量能结论。"
+  },
+  "requested_range": {
+    "start": "2020-12-24",
+    "end": "2026-12-22"
+  },
+  "available_range": {
+    "start": "2020-12-24",
+    "end": "2026-12-21"
+  },
+  "last_complete_trade_date": "2026-12-21",
+  "expected_trade_date": "2026-12-21",
+  "quality": {
+    "status": "pass",
+    "issues": [],
+    "quality_version": "index-history-quality-v1",
+    "expected_sessions": 1504,
+    "complete_valid_sessions": 1504,
+    "coverage": 100,
+    "raw_rows_received": 3230,
+    "invalid_date_count": 0,
+    "input_was_sorted": true,
+    "exact_duplicate_count": 0,
+    "conflicting_duplicate_dates": [],
+    "missing_sessions": [],
+    "unexpected_sessions": [],
+    "invalid_ohlc_dates": [],
+    "outlier_dates": [],
+    "repeated_close_dates": [],
+    "excluded_incomplete_dates": [],
+    "stale_sessions": 0,
+    "eligible_segments": [
+      {
+        "start": "2020-12-24",
+        "end": "2026-12-21",
+        "sessions": 1504
+      }
+    ],
+    "tail_contiguous_sessions": 1504,
+    "warmup_required": 250,
+    "warmup_satisfied": true,
+    "ma120_sufficient": true,
+    "window_readiness": {
+      "5": {
+        "required_sessions": 5,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "10": {
+        "required_sessions": 10,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "20": {
+        "required_sessions": 20,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "30": {
+        "required_sessions": 30,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "60": {
+        "required_sessions": 60,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "120": {
+        "required_sessions": 120,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      },
+      "250": {
+        "required_sessions": 250,
+        "contiguous_valid_sessions": 1504,
+        "sufficient": true
+      }
+    },
+    "last_complete_trade_date": "2026-12-21",
+    "expected_trade_date": "2026-12-21",
+    "calendar": {
+      "calendar_id": "NASDAQ",
+      "package": "pandas_market_calendars",
+      "package_version": "5.7.2",
+      "implementation": "NYSEExchangeCalendar",
+      "library_calendar_name": "NYSE",
+      "timezone": "America/New_York",
+      "application_supported_range": [
+        "2000-01-01",
+        "2030-12-31"
+      ],
+      "verification": "library_boundary_tests; official_year_by_year_reconciliation_pending",
+      "mapping_note": "该库NASDAQ为NYSEExchangeCalendar别名；不宣称已逐年独立核对Nasdaq官方例外。"
+    }
+  },
+  "provenance": {
+    "dataset_id": "0ec5662f8b0d065d68e4f9dbaa8e8b61055601e60f3d064f8b74ac238ce19cbe",
+    "data_hash": "ab38477b5cffa98eda8c1811b8b3564cdb957bbb553fa951742e7933b0446945",
+    "data_revision": "ab38477b5cffa98eda8c1811b8b3564cdb957bbb553fa951742e7933b0446945",
+    "provider_revision": null,
+    "computed_at": "2026-12-22T07:50:07.736051+00:00",
+    "observation_cutoff_at": "2026-12-22T07:50:06.788270+00:00",
+    "first_seen_at": "2026-12-22T07:50:07.573844+00:00",
+    "as_of_trade_date": "2026-12-21",
+    "requested_range": {
+      "start": "2020-12-24",
+      "end": "2026-12-22"
+    },
+    "source_refs": [
+      {
+        "source": "sina",
+        "provider_symbol": ".NDX",
+        "price_basis": "price_index",
+        "volume_unit": "provider_defined",
+        "volume_semantics": "供应商定义的指数成交量；不等于纳斯达克100成分股总成交量，不能解释为资金净流入，也不用于股票式量能结论。",
+        "fetched_at": "2026-12-22T07:50:07.573844+00:00",
+        "request_params": {
+          "symbol": ".NDX",
+          "range_handling": "upstream_full_history_then_audit_range",
+          "timeout_policy": "akshare_http_defaults"
+        }
+      }
+    ],
+    "params": {
+      "enabled": true,
+      "provider_order": [
+        "sina",
+        "yahoo"
+      ],
+      "cache_ttl_seconds": 1800,
+      "failure_cooldown_seconds": 60,
+      "close_buffer_minutes": 15,
+      "max_years": 10,
+      "audit_years": 5,
+      "warmup_sessions": 250,
+      "outlier_return_abs_pct": 25,
+      "cross_source_close_tolerance_pct": 0.5,
+      "repeated_close_sessions": 5,
+      "request_timeout_seconds": 15
+    },
+    "config_hash": "db52247546de54641ac594619b352a9bea8358dbb5806190be290f26b3401999",
+    "quality_version": "index-history-quality-v1",
+    "quality_status": "pass",
+    "calendar": {
+      "calendar_id": "NASDAQ",
+      "package": "pandas_market_calendars",
+      "package_version": "5.7.2",
+      "implementation": "NYSEExchangeCalendar",
+      "library_calendar_name": "NYSE",
+      "timezone": "America/New_York",
+      "application_supported_range": [
+        "2000-01-01",
+        "2030-12-31"
+      ],
+      "verification": "library_boundary_tests; official_year_by_year_reconciliation_pending",
+      "mapping_note": "该库NASDAQ为NYSEExchangeCalendar别名；不宣称已逐年独立核对Nasdaq官方例外。"
+    },
+    "availability_basis": "assumed_session_close_plus_buffer",
+    "published_at": null,
+    "persistence_status": "memory_only_A4_pending"
+  },
+  "attempts": [
+    {
+      "source": "sina",
+      "status": "pass",
+      "complete_valid_sessions": 1504,
+      "issues": []
+    },
+    {
+      "source": "yahoo",
+      "status": "failed",
+      "error": "ValueError: Yahoo指数日线为空或请求被限流"
+    }
+  ],
+  "cross_source": {
+    "status": "not_verified",
+    "reason": "second_source_unavailable"
+  },
+  "cached": false,
+  "audit_window": {
+    "start": "2021-12-22",
+    "end": "2026-12-22",
+    "warmup_requested": 250
+  },
+  "recent_complete_bars": [
+    {
+      "open": 26744.6094,
+      "high": 27411.2754,
+      "low": 26715.6602,
+      "close": 27406.2949,
+      "volume": 1468291386,
+      "amount": 0,
+      "trade_date": "2026-12-17",
+      "session_close_at": "2026-12-17T21:00:00.000Z",
+      "is_complete": true,
+      "quality_issues": [],
+      "quality_status": "pass",
+      "instrument_id": "US_INDEX:NDX",
+      "symbol": "^NDX",
+      "source": "sina",
+      "provider_symbol": ".NDX",
+      "price_basis": "price_index",
+      "completion_basis": "calendar_and_buffer",
+      "volume_unit": "provider_defined",
+      "volume_semantics": "供应商定义的指数成交量；不等于纳斯达克100成分股总成交量，不能解释为资金净流入，也不用于股票式量能结论。",
+      "fetched_at": "2026-12-22T07:50:07.573844+00:00",
+      "first_seen_at": "2026-12-22T07:50:07.573844+00:00",
+      "data_revision": "ab38477b5cffa98eda8c1811b8b3564cdb957bbb553fa951742e7933b0446945",
+      "batch_id": "0ec5662f8b0d065d68e4f9dbaa8e8b61055601e60f3d064f8b74ac238ce19cbe"
+    },
+    {
+      "open": 27336.3691,
+      "high": 27838.7852,
+      "low": 27245.5273,
+      "close": 27826.7617,
+      "volume": 1474068855,
+      "amount": 0,
+      "trade_date": "2026-12-18",
+      "session_close_at": "2026-12-18T21:00:00.000Z",
+      "is_complete": true,
+      "quality_issues": [],
+      "quality_status": "pass",
+      "instrument_id": "US_INDEX:NDX",
+      "symbol": "^NDX",
+      "source": "sina",
+      "provider_symbol": ".NDX",
+      "price_basis": "price_index",
+      "completion_basis": "calendar_and_buffer",
+      "volume_unit": "provider_defined",
+      "volume_semantics": "供应商定义的指数成交量；不等于纳斯达克100成分股总成交量，不能解释为资金净流入，也不用于股票式量能结论。",
+      "fetched_at": "2026-12-22T07:50:07.573844+00:00",
+      "first_seen_at": "2026-12-22T07:50:07.573844+00:00",
+      "data_revision": "ab38477b5cffa98eda8c1811b8b3564cdb957bbb553fa951742e7933b0446945",
+      "batch_id": "0ec5662f8b0d065d68e4f9dbaa8e8b61055601e60f3d064f8b74ac238ce19cbe"
+    },
+    {
+      "open": 27916.1699,
+      "high": 28038.5957,
+      "low": 27682.3125,
+      "close": 27897.916,
+      "volume": 1588009640,
+      "amount": 0,
+      "trade_date": "2026-12-21",
+      "session_close_at": "2026-12-21T21:00:00.000Z",
+      "is_complete": true,
+      "quality_issues": [],
+      "quality_status": "pass",
+      "instrument_id": "US_INDEX:NDX",
+      "symbol": "^NDX",
+      "source": "sina",
+      "provider_symbol": ".NDX",
+      "price_basis": "price_index",
+      "completion_basis": "calendar_and_buffer",
+      "volume_unit": "provider_defined",
+      "volume_semantics": "供应商定义的指数成交量；不等于纳斯达克100成分股总成交量，不能解释为资金净流入，也不用于股票式量能结论。",
+      "fetched_at": "2026-12-22T07:50:07.573844+00:00",
+      "first_seen_at": "2026-12-22T07:50:07.573844+00:00",
+      "data_revision": "ab38477b5cffa98eda8c1811b8b3564cdb957bbb553fa951742e7933b0446945",
+      "batch_id": "0ec5662f8b0d065d68e4f9dbaa8e8b61055601e60f3d064f8b74ac238ce19cbe"
+    }
+  ]
+}
