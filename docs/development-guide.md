@@ -228,3 +228,13 @@ Git排障知识：工作区新增文件暂存A仍未进入HEAD；GitHub只显示
 用户授权后，主实现已通过`4a09999`提交/推送。新增`start-analysis.bat`只转发现有`start.ps1`的ResearchV2、HistoryPersistence、MarketAnalysis三个参数，方便在不改.env的情况下双击启动；普通start.bat保持原行为，需先停止旧服务避免端口冲突。该包装入口不安装依赖或执行DDL。
 
 收尾修正README中“评分尚未实施”和“脚本尚未推送”的过时说明，并给B2/B3/B4历史记录加当前状态指引，避免把各阶段的历史待办重复计为尚未完成。新增[stage-b-summary.md](stage-b-summary.md)统一列出验收、已关闭事项、未关闭数据限制和后续顺序。本轮不调整公式、不新增数据源、不创建测试备份、不清理用户数据。
+
+## 来源治理A阶段：只读审计与产品方向
+
+新增[yahoo-breadth-audit.md](yahoo-breadth-audit.md)、101行`yahoo-ndx-mapping-audit.csv`及官方名单刷新失败记录；业务基线为69d94f6，未修改业务代码/配置/公式/数据库，也没有进入治理B阶段。审查实际yfinance1.8.0源码，确认Cookie/Crumb由库管理，应用各模块却未共享并发/速率预算；不能因库有session就认定全局治理完成。
+
+重点新增知识：旧广度、全球雷达与新NDX门禁是不同路径，旧广度仍可运行且价格口径/交易日规则较宽松，不能视为新Breadth已接入；yf.download是逐ticker客户端聚合而非单次服务端批量。日志不足以定位B0空返回，错误文案不能当HTTP429证据；Yahoo三个历史chart可读与目标日缺失、指数路径未验证应分别记录。Windows系统代理存在不等于当前curl/requests一定采用，审计未输出代理地址或Cookie值。
+
+本轮官方名单单次刷新25秒超时，完整CSV基于已保存Dec22,2026快照；3只有限历史身份匹配、98只UNKNOWN，全部历史改码/发行人未知。原名单sector全空，不能构造行业覆盖。仅做文档/CSV一致性检查，不重跑业务测试或下载全部行情。
+
+新增[investment-research-roadmap.md](investment-research-roadmap.md)回应页面和投资研究目标：建议顶部导航保留总览，将主题、境内可交易产品、NDX和数据质量分开；补估值/盈利/宏观驱动、QDII时差/汇率/溢价口径及可证伪的研究卡片。都是待确认方案，不假称当前系统已经提供这些数据，不修改既有评分权重。

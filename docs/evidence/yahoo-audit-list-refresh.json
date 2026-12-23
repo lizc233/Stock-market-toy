@@ -1,0 +1,11 @@
+{
+  "url": "https://api.nasdaq.com/api/quote/list-type/nasdaq100",
+  "status": "request_timeout",
+  "error_type": "TaskCanceledException",
+  "timeout_seconds": 25,
+  "retries": 0,
+  "fallback": "captured_official_membership_only_not_current_refresh",
+  "snapshot_date": "Dec 22, 2026",
+  "snapshot_row_count": 101,
+  "warning": "No fresh membership or ticker validation was obtained. CSV candidates for unsampled symbols remain UNKNOWN."
+}

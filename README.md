@@ -141,6 +141,8 @@ B3/B4已提供NDX独立Trend/Risk分析API、MySQL不可变归档及三维页面
 
 Windows也可先运行`stop.bat`，再双击`start-analysis.bat`启用分析版，无需手工修改`.env`。原`start.bat`保留普通启动行为。新电脑仍需先安装依赖、配置MySQL并完成显式迁移。阶段验收与剩余事项见[B阶段总结](docs/stage-b-summary.md)。
 
+下一阶段仍先审查、后确认改造：[Yahoo与广度源码审计](docs/yahoo-breadth-audit.md)、[101证券映射审计表](docs/yahoo-ndx-mapping-audit.csv)、[投资研究能力与页面规划](docs/investment-research-roadmap.md)。这些报告不代表已接入完整广度、估值/财报数据或新导航。
+
 1. 双击 `start.bat`，打开 `http://127.0.0.1:3000/research`。
 2. 点击左侧分组，页面会自动获取该组行情。
 3. 点击“刷新行情”可主动更新；60 秒内重复点击仍使用缓存，正常缓存时间为 10 分钟。
