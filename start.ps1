@@ -1,5 +1,7 @@
 param(
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$ResearchV2,
+    [switch]$HistoryPersistence
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +32,13 @@ Get-Content -LiteralPath $apiEnv | ForEach-Object {
 }
 
 New-Item -ItemType Directory -Path $runPath -Force | Out-Null
+
+if ($ResearchV2 -or $HistoryPersistence) {
+    [Environment]::SetEnvironmentVariable("RESEARCH_V2_ENABLED", "true", "Process")
+}
+if ($HistoryPersistence) {
+    [Environment]::SetEnvironmentVariable("RESEARCH_HISTORY_PERSISTENCE_ENABLED", "true", "Process")
+}
 
 $apiProcess = Start-Process -FilePath $venvPython `
     -ArgumentList @("-m", "uvicorn", "quantagent.web.server:app", "--host", "127.0.0.1", "--port", "8420") `

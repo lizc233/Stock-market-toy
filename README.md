@@ -94,13 +94,21 @@ QUANTAGENT_DEEP_THINK_LLM=your_available_deepseek_model
 
 模型名称应使用 DeepSeek 账号当前可用的 API 模型 ID；网页市场总结使用快速模型配置。官方接口地址已经内置，无需另填。修改配置后先运行 `stop.bat`，再运行 `start.bat`。不填写 AI Key 仍可使用行情、指标和公开资讯。
 
-本地页面：<http://127.0.0.1:3000/research>；后端接口文档：<http://127.0.0.1:8420/docs>。
+本地页面：<http://127.0.0.1:3000/research>；后端接口文档：<http://127.0.0.1:8420/api/docs>。
 
 ## 日常使用
 
-### 2.0 第一阶段 A1–A3（开发中）
+### 2.0 第一阶段 A1–A5：NDX与数据质量
 
-已加入NDX/IXIC独立注册、来源适配、交易日历与质量读取路径。默认`RESEARCH_V2_ENABLED=false`，本机`.env`不会自动修改；A4数据库版本持久化、A5完整质量UI/API仍待后续交付，不能将本阶段当作2.0全部完成。
+已加入NDX/IXIC注册、来源适配、交易日历、质量审计、可选MySQL批次归档与页面质量面板。默认`RESEARCH_V2_ENABLED=false`及`RESEARCH_HISTORY_PERSISTENCE_ENABLED=false`，本机`.env`不会自动修改。三维评分升级与回测尚未实施。
+
+本机已完成独立测试库验证和新增表迁移。停止旧服务后，可在根目录执行以下命令启用质量与归档功能，无需修改`.env`：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence
+```
+
+打开研究页的“数据质量”面板，点击查询，展开来源、缺口、连续预热和版本信息；复制批次ID可查看固定历史快照。新环境必须先显式迁移，接口不会自动创建历史归档表。操作、验证与边界见[交付记录](docs/stage-a4-a5-delivery.md)、[开发知识文档](docs/development-guide.md)及[官方日历比对](docs/nasdaq-calendar-comparison.md)。
 
 显式启用该开关后，现有雷达可通过新路径读取两个指数；关闭时保持原先指数范围。新路径只复用原MA20/5日收益短期状态，没有新增三维评分或回测。数据不完整或存在待核验异常时，不绕过质量门禁调用旧源补齐。
 
@@ -114,7 +122,7 @@ Pop-Location
 
 该命令仅在进程内启用质量服务，按当前纽约日期请求近5年并增加250个真实交易日预热，不修改`.env`、不连接MySQL、不调用AI。输出包含区间覆盖、缺口、重复、OHLC异常、完整性、源失败与版本指纹；它不会用模拟价格兜底。返回码0只代表本次来源通过当前日历和质量规则，不代表来源长期稳定或已通过独立价格核验；降级/不可用返回非0。
 
-日历依赖：`pandas-market-calendars>=5.1,<6`，包含于后端`research`可选依赖。当前库的`NASDAQ`映射到`NYSEExchangeCalendar`，元数据会明确记录；常见假日、提前收盘与DST有边界测试，Nasdaq官方逐年核对尚未完成。日历缺失/超出应用声明范围时返回不可用，不猜测收盘时间。
+日历依赖：`pandas-market-calendars>=5.1,<6`，包含于后端`research`可选依赖。当前库的`NASDAQ`映射到`NYSEExchangeCalendar`，元数据会明确记录。已对照Nasdaq官网2026/2027全年常规交易日及提前收盘，各251个交易日，差异为零；2020–2025尚未完成官方独立核验。日历缺失/超出应用声明范围时返回不可用，不猜测收盘时间。
 
 配置说明：
 
@@ -125,7 +133,7 @@ Pop-Location
 - 绝对单日变化25%、双源收盘差0.5%、连续5日同收盘为可配置审计阈值，不自动裁剪极端行情，也不证明价格必然错误。
 - `RESEARCH_HISTORY_REQUEST_TIMEOUT_SECONDS=15`控制Yahoo适配器；新浪复用AKShare现有HTTP超时配置，不修改进程级全局设置。
 - 指数为`price_index`、单位`index_point`，与ETF及含分红总回报分开。指数成交量为供应商口径，不等于NDX成分股总成交量，不能推断资金净流入。
-- 所有结果带实际日期、来源、参数、质量、采集时间和内容指纹；A4前只在内存保留，不能声称已形成跨重启可复现的历史版本数据库。
+- 所有结果带实际日期、来源、参数、质量、采集时间和内容指纹。开启持久化后保留不可变批次、原始候选来源CSV及审计报告；未开启时明确显示仅内存。Yahoo保持未验证，不因新浪通过而标为双源确认。
 
 ### 现有功能操作
 
