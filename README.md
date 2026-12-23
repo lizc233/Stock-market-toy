@@ -137,7 +137,7 @@ Pop-Location
 
 ### 现有功能操作
 
-B3已提供可选NDX独立Trend/Risk分析API及MySQL不可变归档。先停止旧服务，再用`powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence -MarketAnalysis`启动；本机已验证并迁移，新环境需先显式迁移。可在后端`/api/docs`调用`POST /api/research/analysis/runs`，默认不请求广度、不调用AI。完整成分来源仍未就绪，广度明确降级；新的三维页面将在B4接入。详见[B3交付记录](docs/stage-b3-delivery.md)。
+B3/B4已提供NDX独立Trend/Risk分析API、MySQL不可变归档及三维页面。先停止旧服务，再用`powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence -MarketAnalysis`启动；本机已验证并迁移，新环境需先显式迁移。研究页点击“运行NDX分析”，展开原始指标和公式；只有手动运行才生成任务，不调用AI。完整成分来源仍未就绪，广度明确降级。详见[B3](docs/stage-b3-delivery.md)与[B4交付记录](docs/stage-b4-delivery.md)。
 
 1. 双击 `start.bat`，打开 `http://127.0.0.1:3000/research`。
 2. 点击左侧分组，页面会自动获取该组行情。

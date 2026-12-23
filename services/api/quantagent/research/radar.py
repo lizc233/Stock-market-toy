@@ -11,6 +11,9 @@ from typing import Any, Callable
 
 import pandas as pd
 
+from quantagent.research.config import HistoryConfig
+from quantagent.research.history import HistoryService, get_history_service
+
 
 GLOBAL_MARKETS = (
     {"key": "shanghai", "name": "上证指数", "symbol": "000001.SS", "group": "A股", "sina": ("cn", "sh000001")},
@@ -18,7 +21,8 @@ GLOBAL_MARKETS = (
     {"key": "chinext", "name": "创业板指", "symbol": "399006.SZ", "group": "A股", "sina": ("cn", "sz399006")},
     {"key": "star50", "name": "科创50", "symbol": "000688.SS", "group": "A股", "sina": ("cn", "sh000688")},
     {"key": "hsi", "name": "恒生指数", "symbol": "^HSI", "group": "海外", "sina": ("hk", "HSI")},
-    {"key": "nasdaq", "name": "纳斯达克", "symbol": "^IXIC", "group": "海外", "sina": ("us_index", ".IXIC")},
+    {"key": "nasdaq", "name": "纳斯达克综合指数", "symbol": "^IXIC", "group": "海外", "sina": ("us_index", ".IXIC")},
+    {"key": "nasdaq100", "name": "纳斯达克100", "symbol": "^NDX", "group": "海外"},
     {"key": "sp500", "name": "标普500", "symbol": "^GSPC", "group": "海外", "sina": ("us_index", ".INX")},
     {"key": "soxx", "name": "半导体ETF（SOXX）", "symbol": "SOXX", "group": "海外", "sina": ("us_stock", "SOXX")},
     {"key": "usdcny", "name": "美元兑人民币", "symbol": "CNY=X", "group": "宏观"},
@@ -354,6 +358,32 @@ class RadarCache:
     value: dict[str, Any]
 
 
+def summarize_verified_index(market: dict[str, Any], service: HistoryService) -> dict[str, Any]:
+    result = service.recent_history(market["symbol"])
+    quality = result.audit.quality
+    if quality["status"] != "pass" or quality["tail_contiguous_sessions"] < 21:
+        raise ValueError(f"指数日线质量未通过或连续预热不足：{quality['issues']}")
+    history = result.audit.complete_frame().drop(columns=["date"], errors="ignore").rename(columns={"trade_date": "date"})
+    summary = summarize_global_history(history, market)
+    return {
+        **summary,
+        "instrument_id": result.instrument.instrument_id,
+        "source": result.provenance["source_refs"][0]["source"],
+        "provider_symbol": result.provenance["source_refs"][0]["provider_symbol"],
+        "price_basis": result.instrument.price_basis,
+        "price_unit": result.instrument.price_unit,
+        "last_complete_trade_date": quality["last_complete_trade_date"],
+        "expected_trade_date": quality["expected_trade_date"],
+        "is_complete": True, "quality": quality,
+        "volume_semantics": result.instrument.as_dict()["volume_semantics"],
+        "provenance": result.provenance,
+        "attempts": result.attempts,
+        "cross_source": result.cross_source,
+        "cached": result.cached,
+        "rule_version": "legacy-ma20-return5; not-three-dimensional",
+    }
+
+
 class MarketRadarService:
     def __init__(self, ttl_seconds: int = 1800) -> None:
         self.ttl_seconds = ttl_seconds
@@ -511,11 +541,14 @@ class MarketRadarService:
     def _load_global_markets(errors: list[str]) -> list[dict[str, Any]]:
         import akshare as ak
 
+        config = HistoryConfig.from_env()
+        markets = [market for market in GLOBAL_MARKETS if config.enabled or market["symbol"] != "^NDX"]
+        verified_symbols = {"^NDX", "^IXIC"} if config.enabled else set()
         frame = pd.DataFrame()
         try:
             import yfinance as yf
 
-            symbols = [market["symbol"] for market in GLOBAL_MARKETS]
+            symbols = [market["symbol"] for market in markets if market["symbol"] not in verified_symbols]
             frame = yf.download(
                 tickers=symbols,
                 period="6mo",
@@ -525,13 +558,21 @@ class MarketRadarService:
                 group_by="ticker",
                 threads=True,
                 timeout=15,
-            )
+            ) if symbols else pd.DataFrame()
         except Exception as exc:
             errors.append(f"Yahoo Finance 批量行情：{type(exc).__name__}: {exc}")
 
         results: list[dict[str, Any]] = []
-        for market in GLOBAL_MARKETS:
+        for market in markets:
             symbol = market["symbol"]
+            if symbol in verified_symbols:
+                try:
+                    result = summarize_verified_index(market, get_history_service(config))
+                    result.pop("sina", None)
+                    results.append(result)
+                except Exception as exc:
+                    errors.append(f"{market['name']}质量读取：{type(exc).__name__}: {exc}")
+                continue
             result = None
             if not frame.empty:
                 try:

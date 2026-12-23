@@ -1,4 +1,5 @@
 const nextConfig = {
+    distDir: process.env.RESEARCH_NEXT_DIST_DIR ?? ".next",
     pageExtensions: ["research.tsx"],
     devIndicators: false,
     // /whats-new was live briefly before the changelog replaced it

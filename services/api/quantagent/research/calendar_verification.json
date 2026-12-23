@@ -1,0 +1,27 @@
+{
+  "source_url": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule",
+  "retrieved_at": "2026-12-23T06:00:20.912908+00:00",
+  "source_sha256": "4e17d17d221b2c72e180d87b619b5ff5aef65a0ea1f37b2b7e7d1cb7fd5db4fb",
+  "package_version": "5.7.2",
+  "implementation": "NYSEExchangeCalendar",
+  "scope": "常规交易时段09:30–16:00 America/New_York；不含Global Trading Session",
+  "years": [
+    {
+      "year": 2026,
+      "closed": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"],
+      "early_close_1300": ["2026-11-27", "2026-12-24"],
+      "official_sessions": 251,
+      "library_sessions": 251,
+      "differences": []
+    },
+    {
+      "year": 2027,
+      "closed": ["2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
+      "early_close_1300": ["2027-11-26"],
+      "official_sessions": 251,
+      "library_sessions": 251,
+      "differences": []
+    }
+  ],
+  "historical_years_not_verified": [2020, 2021, 2022, 2023, 2024, 2025]
+}

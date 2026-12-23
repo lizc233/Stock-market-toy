@@ -53,6 +53,8 @@ from quantagent.observability import (
     estimate_cost,
 )
 from quantagent.research.routes import router as research_router
+from quantagent.research.history_routes import router as history_router
+from quantagent.research.analysis_routes import router as analysis_router
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -77,6 +79,8 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(research_router)
+app.include_router(history_router)
+app.include_router(analysis_router)
 
 
 # --------------------------------------------------------------------------

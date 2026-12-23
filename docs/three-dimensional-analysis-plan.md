@@ -1,6 +1,6 @@
 # 下一阶段实施方案：NDX三维市场分析
 
-状态：方案已获用户确认。B0已交付，B1已实现Trend/Risk纯计算及离线复算工具，见[B1记录](stage-b1-delivery.md)。B2计算层及三证券离线接入已实现，但全量来源/覆盖验收仍未通过，见[B2记录](stage-b2-delivery.md)。B3按需任务、持久化/API已实现并独立库验证后迁移，见[B3记录](stage-b3-delivery.md)；B4页面尚未实施。下文未完成部分仍是规划，不代表已有功能。B0证据见[阶段记录](stage-b0-delivery.md)。
+状态：方案已获用户确认。B0已交付，B1已实现Trend/Risk及离线工具；B2计算层已实现但完整市场来源/覆盖验收未通过；B3任务、持久化/API已接入；B4三维页面与16项浏览器验证已完成。详见[B1](stage-b1-delivery.md)、[B2](stage-b2-delivery.md)、[B3](stage-b3-delivery.md)、[B4](stage-b4-delivery.md)阶段记录。完整广度及下文标为未完成的能力仍为规划，不代表已有功能；B0证据见[阶段记录](stage-b0-delivery.md)。
 
 ## 1. 范围和交付顺序
 

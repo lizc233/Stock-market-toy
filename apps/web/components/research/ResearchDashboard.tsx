@@ -25,6 +25,9 @@ import {
   X,
 } from "lucide-react";
 import Panel from "@/components/Panel";
+import DataQuality, { DataQualitySummary } from "@/components/research/DataQuality";
+import MarketDimensions from "@/components/research/MarketDimensions";
+import type { HistoryQuality, HistoryProvenance, SourceAttempt } from "@/lib/research/types";
 
 type WatchlistItem = {
   id: number;
@@ -143,6 +146,11 @@ type GlobalMarket = {
   state: string;
   trade_date: string;
   sparkline: number[];
+  source?: string;
+  quality?: HistoryQuality;
+  provenance?: HistoryProvenance;
+  attempts?: SourceAttempt[];
+  cached?: boolean;
 };
 
 type BoardRow = {
@@ -762,6 +770,7 @@ export default function ResearchDashboard() {
                       <Globe2 className="size-3.5" /> {market.group}
                     </div>
                     <div className="mt-1 font-semibold text-foreground">{market.name}</div>
+                    <div className="mt-1 text-[10px] text-faint">{market.symbol}</div>
                   </div>
                   <span className={`pill ${market.above_ma20 ? "is-down" : "is-up"}`}>{market.state}</span>
                 </div>
@@ -779,6 +788,7 @@ export default function ResearchDashboard() {
                   <span>20日 <b className={changeClass(market.return20)}>{formatPercent(market.return20)}</b></span>
                   <span className="ml-auto">{market.trade_date}</span>
                 </div>
+                <DataQualitySummary quality={market.quality} provenance={market.provenance} source={market.source} cached={market.cached ?? radar.cached} attempts={market.attempts} />
               </div>
             ))}
             {!radarBusy && !radar?.global_markets.length && (
@@ -789,6 +799,9 @@ export default function ResearchDashboard() {
             )}
           </div>
         </Panel>
+
+        <DataQuality />
+        <MarketDimensions />
 
         <Panel title="成分股趋势广度" sub="按需计算 · 缓存1小时 · 成分股收盘价严格高于各自MA20/60的等权占比">
           <div className="grid gap-3 p-3 lg:grid-cols-2">

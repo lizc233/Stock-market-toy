@@ -201,3 +201,24 @@ POST analysis/runs → 开关/输入校验 → 当前日历目标T
 本轮修改`start.ps1`、`.env.example`增加可选分析开关；不修改本机.env。独立库验证002幂等、故障续跑、第二库逻辑备份恢复后应用业务库增表，原七表结构和检查时行数一致。脚本暂存仅解决新增文件未跟踪问题，不提交/推送；新脚本依赖的模块也必须随用户提交。
 
 验证：存储20项、初步任务/API26项、最终研究回归226项通过；真实B0快照跨实例/HTTP读回一致；运行中业务API返回partial及真实analysis_id并命中缓存。详细批次、文件、命令、恢复边界及待办见[stage-b3-delivery.md](stage-b3-delivery.md)。B4页面及浏览器故障验证尚未完成，旧页面继续可用。
+
+## B4增补：页面完整请求流程
+
+新增前端`MarketDimensions.tsx`，挂到研究页质量面板之后。共用`lib/research/api.ts`扩展为兼容旧GET的请求封装，支持POST、超时/取消及结构化状态码；`types.ts`定义分析/任务/指标契约。没有修改后端评分、来源或数据库。
+
+```text
+打开研究页 → capabilities → 若分析启用则latest（只读，不生成任务）
+点击运行 → POST analysis/runs
+  → 缓存快照：直接展示
+  → run_id：轮询GET runs/{id} → 终态停止
+      → failed：清空成功区域并显示错误
+      → succeeded/partial：独立三卡、日期/来源、缺失解释及公式详情
+输入分析ID → GET snapshots/{id} → 固定历史警示
+停止等待/离页 → AbortController → 取消页面请求及后续轮询
+```
+
+组件不计算新评分，只对后端三个独立结果生成文字状态；缺广度时联合判断标不完整，不补权重。Risk概率解释及80%工程门槛直接可见。每次操作清除旧成功分数；旧latest请求不得覆盖用户后来发起的操作，取消后的迟到归档也不会写入组件状态。
+
+验证脚本`apps/web/scripts/verify-market-dimensions.browser.js`通过Playwright CLI执行真实流程及故障注入，共16项通过。类型检查和独立目录构建通过，390px布局无溢出。截图和实际结果在`output/playwright/b4-*`，测试细项及真实/模拟边界见[stage-b4-delivery.md](stage-b4-delivery.md)。原A4质量面板的来源/数据库/批次读取故障也已在浏览器注入验证，不能称为真实数据库停机演练。
+
+Git排障知识：工作区新增文件暂存A仍未进入HEAD；GitHub只显示已推送提交。远端和本地HEAD同为ba19d42时，不可能显示本地暂存的新脚本。整理提交需包含全部依赖，保留.env/output/依赖目录忽略规则，不强制添加敏感配置；提交和推送按用户授权执行。
