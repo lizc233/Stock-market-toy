@@ -28,6 +28,7 @@ import Panel from "@/components/Panel";
 import DataQuality, { DataQualitySummary } from "@/components/research/DataQuality";
 import MarketDimensions from "@/components/research/MarketDimensions";
 import YahooDiagnostics from "@/components/research/YahooDiagnostics";
+import NasdaqProducts from "@/components/research/NasdaqProducts";
 import type { HistoryQuality, HistoryProvenance, SourceAttempt } from "@/lib/research/types";
 
 type WatchlistItem = {
@@ -1130,7 +1131,8 @@ export default function ResearchDashboard() {
         </>}
 
         {visible("watchlist") && <>
-        <Panel title="境内产品研究核查" sub="尚未接入可靠估值与基金产品数据，不虚构溢价、股息率或盈利结论"><div className="grid gap-4 p-4 text-sm leading-7 md:grid-cols-2"><div><h3 className="font-semibold">纳指QDII ETF</h3><p className="text-muted-foreground">区分跟踪指数、场内价格和基金净值；核对净值/IOPV日期、美元人民币汇率、溢折价口径、费用与买卖价差。中国白天的市价不能简单与陈旧美元指数比较。</p></div><div><h3 className="font-semibold">银行与红利</h3><p className="text-muted-foreground">将PB与ROE、分红来源和持续性共同观察，核查净息差、不良与拨备。高股息或低PB不是低风险保证；以下旧技术分仅用于价格状态观察。</p></div></div></Panel>
+        <NasdaqProducts />
+        <Panel title="境内产品研究核查" sub="产品资料样板见上方；实时估值、股息率与盈利数据仍待接入"><div className="grid gap-4 p-4 text-sm leading-7 md:grid-cols-2"><div><h3 className="font-semibold">纳指QDII ETF</h3><p className="text-muted-foreground">区分跟踪指数、场内价格和基金净值；核对净值/IOPV日期、美元人民币汇率、溢折价口径、费用与买卖价差。中国白天的市价不能简单与陈旧美元指数比较。</p></div><div><h3 className="font-semibold">银行与红利</h3><p className="text-muted-foreground">将PB与ROE、分红来源和持续性共同观察，核查净息差、不良与拨备。高股息或低PB不是低风险保证；以下旧技术分仅用于价格状态观察。</p></div></div></Panel>
         <div className="grid gap-3 xl:grid-cols-[280px_minmax(0,1fr)]">
           <Panel title="自选分组" sub="数据保存在本机 MySQL">
             <div className="p-3">

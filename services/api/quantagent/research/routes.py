@@ -15,8 +15,14 @@ from quantagent.research.radar import radar_service
 from quantagent.research.validation import normalize_group_name, normalize_symbol
 from quantagent.research.analysis import AnalysisRuntimeConfig, get_analysis_service
 from quantagent.research.config import HistoryConfig
+from quantagent.research.products import product_service
 
 router = APIRouter(prefix="/api/research", tags=["research"])
+
+
+@router.get("/products/nasdaq-etfs")
+def nasdaq_etf_products() -> dict:
+    return product_service.snapshot()
 
 
 class GroupCreate(BaseModel):
