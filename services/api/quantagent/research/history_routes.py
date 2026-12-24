@@ -53,7 +53,20 @@ def capabilities() -> dict:
             persistence["status"] = "unavailable_or_unmigrated"
     try:
         analysis = {"enabled": config.enabled and AnalysisRuntimeConfig.from_env().enabled, "config_status": "valid",
-                    "persistence": "disabled", "breadth_status": "blocked_source_verification", "automatic_ddl": False}
+                    "persistence": "disabled", "breadth_status": "blocked_source_verification", "automatic_ddl": False,
+                    "breadth_availability": {
+                        "calculation_implemented": True,
+                        "production_collection_connected": False,
+                        "source_validation": "not_approved",
+                        "can_run": False,
+                        "coverage_pct": None,
+                        "message": "广度算法已完成，但完整成分行情未通过验证，生产分析尚未接入成分采集。",
+                        "requirements": [
+                            "取得对应日期的完整成分证券名单及来源记录",
+                            "验证个股拆股调整口径，并取得截至完整交易日的连续历史行情",
+                            "接通成分采集、质量审计与归档链路，再核算各窗口覆盖率",
+                        ],
+                    }}
         if config.persistence_enabled:
             try:
                 analysis["persistence"] = "ready" if AnalysisRepository().ready() else "migration_required"

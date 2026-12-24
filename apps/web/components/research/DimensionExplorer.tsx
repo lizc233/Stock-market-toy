@@ -14,7 +14,7 @@ const DIMENSIONS = [
 ] as const;
 const REASONS: Record<string, string> = {
   b0_constituent_adjustment_and_source_verification_pending: "完整成分行情及拆股调整口径尚未通过验证，暂不提供指数广度评分。",
-  not_requested_no_constituent_download: "本次未请求广度，没有下载成分股行情。",
+  not_requested_no_constituent_download: "当前广度数据链路尚未就绪，本次仅计算趋势与风险，没有下载成分股行情。",
   history_quality_not_passed: "行情质量未通过", insufficient_250_contiguous_sessions: "不足250个连续有效交易日",
   required_indicator_unavailable: "必要指标不可用", expected_target_date_mismatch: "期待交易日不匹配",
   latest_complete_date_mismatch: "最新完整行情未到目标日", quality_version_unverified_or_mismatched: "质量规则版本未确认",

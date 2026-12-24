@@ -17,7 +17,6 @@ export default function MarketDimensions() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [archiveId, setArchiveId] = useState("");
-  const [includeBreadth, setIncludeBreadth] = useState(false);
   const request = useRef<AbortController | null>(null);
   const mounted = useRef(false);
 
@@ -65,7 +64,7 @@ export default function MarketDimensions() {
         const archived = await researchApi<MarketAnalysis>(`/analysis/snapshots/${encodeURIComponent(archiveId)}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
         if (!controller.signal.aborted) setSnapshot(archived);
       } else {
-        const result = await researchApi<{ snapshot?: MarketAnalysis; run_id?: string }>("/analysis/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol: "^NDX", include_breadth: includeBreadth }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
+        const result = await researchApi<{ snapshot?: MarketAnalysis; run_id?: string }>("/analysis/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol: "^NDX", include_breadth: false }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
         if (controller.signal.aborted) return;
         if (result.snapshot) setSnapshot(result.snapshot);
         else if (result.run_id) await waitForRun(result.run_id, controller.signal);
@@ -90,9 +89,18 @@ export default function MarketDimensions() {
   const enabled = capabilities?.analysis?.enabled;
   return <Panel title="NDX三维市场分析" sub="趋势 · 参与广度 · 风险独立观察，不合成买卖信号">
     <div className="space-y-4 p-4" data-testid="market-dimensions">
-      <div className="flex flex-wrap items-center gap-2"><button className="btn btn-primary h-9" disabled={busy || !enabled} onClick={() => void execute()}><RefreshCw className={busy ? "animate-spin" : ""} />{busy ? "分析处理中…" : "运行NDX分析"}</button>{busy && <button className="btn btn-secondary h-9" onClick={() => { request.current?.abort(); setBusy(false); setNotice("已停止页面等待，后端任务可能继续运行；没有强制取消行情请求。"); }}>停止等待</button>}<label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={includeBreadth} disabled={busy} onChange={event => setIncludeBreadth(event.target.checked)} />同时检查广度状态（来源仍受限）</label></div>
+      <div className="flex flex-wrap items-center gap-2"><button className="btn btn-primary h-9" disabled={busy || !enabled} onClick={() => void execute()}><RefreshCw className={busy ? "animate-spin" : ""} />{busy ? "分析处理中…" : "运行NDX分析"}</button>{busy && <button className="btn btn-secondary h-9" onClick={() => { request.current?.abort(); setBusy(false); setNotice("已停止页面等待，后端任务可能继续运行；没有强制取消行情请求。"); }}>停止等待</button>}<span className="rounded-full border border-line px-3 py-1 text-xs text-muted-foreground">当前可运行：趋势与风险</span></div>
       <p className="text-xs leading-5 text-faint">仅点击运行才发起计算，不调用AI。当前完整成分行情未通过验证，不自动下载全部成分。</p>
-      {capabilities && !enabled && <p className="text-sm text-warn">分析模块未开启。请使用已迁移的后端并通过 -MarketAnalysis 启动；原有研究功能仍可使用。</p>}
+      {capabilities && !enabled && <p className="text-sm text-warn">分析模块未开启。请停止旧服务后使用统一的 start.bat 启动，并核对数据库迁移及后端配置。</p>}
+      <div className="rounded-xl border border-line p-4 text-sm leading-7" data-testid="breadth-availability">
+        <p className="font-medium">市场广度暂不可运行，不是你的操作问题</p>
+        <p className="text-muted-foreground">{capabilities?.analysis?.breadth_availability?.message ?? "广度算法已完成，但完整成分行情未通过验证，生产分析尚未接入成分采集。"}</p>
+        <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">为什么只有趋势和风险？</summary>
+          <p className="mt-2">趋势、风险使用指数自身日线；广度需要逐只成分证券的历史行情。取得NDX指数行情不代表已取得成分行情，指数成交量也不能替代成分广度。</p>
+          <p>尚需完成：</p><ul className="list-disc pl-5">{(capabilities?.analysis?.breadth_availability?.requirements ?? ["核验对应日期的完整成分名单", "核验拆股调整及连续历史价格", "接通采集、质量审计和归档，再核算覆盖率"]).map(item => <li key={item}>{item}</li>)}</ul>
+          <p>当前有效覆盖率未知，不显示为0%。反复运行分析不会修复来源，也不会开始全量下载；旧版广度不用于补齐新评分。</p>
+        </details>
+      </div>
       {busy && <p role="status" className="text-sm text-muted-foreground">{run ? `阶段 ${run.stage} · ${run.completed}/${run.total}` : "正在提交请求…"}</p>}
       {notice && <p role="status" className="break-words text-sm text-warn">{notice}</p>}
       {error && <p role="alert" className="break-words text-sm text-warn">本次分析未成功：{error}</p>}

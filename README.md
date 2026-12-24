@@ -140,7 +140,7 @@ Pop-Location
 
 B3/B4已提供NDX独立Trend/Risk分析API、MySQL不可变归档及三维页面。先停止旧服务，再用`powershell -ExecutionPolicy Bypass -File .\start.ps1 -ResearchV2 -HistoryPersistence -MarketAnalysis`启动；本机已验证并迁移，新环境需先显式迁移。研究页点击“运行NDX分析”，展开原始指标和公式；只有手动运行才生成任务，不调用AI。完整成分来源仍未就绪，广度明确降级。详见[B3](docs/stage-b3-delivery.md)与[B4交付记录](docs/stage-b4-delivery.md)。
 
-Windows也可先运行`stop.bat`，再双击`start-analysis.bat`启用分析版，无需手工修改`.env`。原`start.bat`保留普通启动行为。新电脑仍需先安装依赖、配置MySQL并完成显式迁移。阶段验收与剩余事项见[B阶段总结](docs/stage-b-summary.md)。
+Windows统一使用`start.bat`启动，默认启用行情质量、历史归档和NDX分析，无需另选“分析版”或修改`.env`。旧的`start-analysis.bat`已移除。启用仅开放功能，分析计算和AI仍按按钮触发；不自动下载全量成分，不自动执行迁移。更新后先运行`stop.bat`再启动。新电脑仍需先安装依赖、配置MySQL并完成显式迁移。阶段验收与剩余事项见[B阶段总结](docs/stage-b-summary.md)。
 
 源码审计及首轮改进已实施：[Yahoo与广度源码审计](docs/yahoo-breadth-audit.md)、[101证券映射审计表](docs/yahoo-ndx-mapping-audit.csv)、[投资研究能力与页面规划](docs/investment-research-roadmap.md)、[首轮交付记录](docs/research-upgrade-iteration-1.md)。新导航、主题核查模板和共享Yahoo请求准入已接入；完整广度、估值/财报及ETF净值数据尚未完成。
 

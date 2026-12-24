@@ -1,8 +1,8 @@
 param(
     [switch]$NoBrowser,
-    [switch]$ResearchV2,
-    [switch]$HistoryPersistence,
-    [switch]$MarketAnalysis
+    [switch]$ResearchV2 = $true,
+    [switch]$HistoryPersistence = $true,
+    [switch]$MarketAnalysis = $true
 )
 
 $ErrorActionPreference = "Stop"

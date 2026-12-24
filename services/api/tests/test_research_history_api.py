@@ -124,3 +124,29 @@ def test_yahoo_diagnostics_only_reads_memory_without_download(client, monkeypatc
     assert payload["max_concurrent_library_calls"] == 1
     assert payload["additional_application_retries"] == 0
     assert len(payload["events"]) <= 200
+
+
+def test_breadth_capability_distinguishes_algorithm_from_collection(client, monkeypatch):
+    monkeypatch.setenv("RESEARCH_ANALYSIS_ENABLED", "true")
+    monkeypatch.setattr(history_routes, "get_history_service", lambda *args: pytest.fail("Capabilities must not download history"))
+    response = client.get("/api/research/capabilities")
+    assert response.status_code == 200
+    analysis = response.json()["analysis"]
+    assert analysis["enabled"] is True
+    assert analysis["breadth_status"] == "blocked_source_verification"
+    breadth = analysis["breadth_availability"]
+    assert breadth["calculation_implemented"] is True
+    assert breadth["production_collection_connected"] is False
+    assert breadth["source_validation"] == "not_approved"
+    assert breadth["can_run"] is False
+    assert breadth["coverage_pct"] is None
+    assert len(breadth["requirements"]) == 3
+    assert analysis["automatic_ddl"] is False
+
+
+def test_enabling_analysis_does_not_override_breadth_source_gate(client, monkeypatch):
+    for enabled in ("false", "true"):
+        monkeypatch.setenv("RESEARCH_ANALYSIS_ENABLED", enabled)
+        payload = client.get("/api/research/capabilities").json()
+        assert payload["analysis"]["enabled"] is (enabled == "true")
+        assert payload["analysis"]["breadth_availability"]["can_run"] is False

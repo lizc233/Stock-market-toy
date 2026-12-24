@@ -45,7 +45,9 @@ export type HistoryCapabilities = {
   enabled: boolean;
   config_status: string;
   persistence?: { enabled: boolean; status: string };
-  analysis?: { enabled: boolean; config_status: string; persistence?: string; breadth_status?: string };
+  analysis?: { enabled: boolean; config_status: string; persistence?: string; breadth_status?: string;
+    breadth_availability?: { calculation_implemented: boolean; production_collection_connected: boolean;
+      source_validation: string; can_run: boolean; coverage_pct: number | null; message: string; requirements: string[] } };
 };
 
 export type AnalysisMetric = { value: number | null; unit: string; available: boolean; formula: string; required_sessions: number; contiguous_valid_sessions: number; window_start?: string; provisional_seed?: boolean };
