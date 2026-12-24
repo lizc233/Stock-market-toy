@@ -86,15 +86,15 @@ class YahooHistoryProvider:
         symbol = instrument.provider_symbol(self.provider_id)
         fetcher = self._fetcher
         if fetcher is None:
-            import yfinance as yf
+            from quantagent.research.yahoo_gateway import yahoo_gateway
 
-            fetcher = yf.download
+            fetcher = lambda **kwargs: yahoo_gateway.download(consumer="index_history", **kwargs)
         params = {"tickers": symbol, "start": start.isoformat(), "end": (end + timedelta(days=1)).isoformat(),
                   "interval": "1d", "auto_adjust": False, "progress": False, "threads": False,
                   "timeout": self.timeout_seconds}
         frame = fetcher(**params)
         if frame is None or frame.empty:
-            raise ValueError("Yahoo指数日线为空或请求被限流")
+            raise ValueError("Yahoo指数日线为空；底层原因未确认，不能直接认定限流")
         frame = frame.copy()
         if isinstance(frame.columns, pd.MultiIndex):
             matches = [level for level in range(frame.columns.nlevels) if symbol in frame.columns.get_level_values(level)]

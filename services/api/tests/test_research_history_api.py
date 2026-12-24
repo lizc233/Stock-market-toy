@@ -113,3 +113,14 @@ def test_archive_read_gated_separately(client):
     response = client.get("/api/research/market/history/batches/" + "a" * 32)
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "persistence_disabled"
+
+
+def test_yahoo_diagnostics_only_reads_memory_without_download(client, monkeypatch):
+    import yfinance as yf
+    monkeypatch.setattr(yf, "download", lambda **kwargs: pytest.fail("Diagnostics must not fetch prices"))
+    response = client.get("/api/research/sources/yahoo")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["max_concurrent_library_calls"] == 1
+    assert payload["additional_application_retries"] == 0
+    assert len(payload["events"]) <= 200

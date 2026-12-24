@@ -546,10 +546,11 @@ class MarketRadarService:
         verified_symbols = {"^NDX", "^IXIC"} if config.enabled else set()
         frame = pd.DataFrame()
         try:
-            import yfinance as yf
+            from quantagent.research.yahoo_gateway import yahoo_gateway
 
             symbols = [market["symbol"] for market in markets if market["symbol"] not in verified_symbols]
-            frame = yf.download(
+            frame = yahoo_gateway.download(
+                consumer="global_radar",
                 tickers=symbols,
                 period="6mo",
                 interval="1d",
@@ -560,7 +561,8 @@ class MarketRadarService:
                 timeout=15,
             ) if symbols else pd.DataFrame()
         except Exception as exc:
-            errors.append(f"Yahoo Finance 批量行情：{type(exc).__name__}: {exc}")
+            if getattr(exc, "category", None) not in {"empty_data", "request_cooldown_empty_data"}:
+                errors.append(f"Yahoo Finance 批量行情：{type(exc).__name__}: {exc}")
 
         results: list[dict[str, Any]] = []
         for market in markets:

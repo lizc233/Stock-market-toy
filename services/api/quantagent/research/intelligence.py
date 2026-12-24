@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import math
 import os
 import re
@@ -42,10 +43,14 @@ def _clean_text(value: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _published_at(value: Any) -> datetime:
+def _published_at(value: Any) -> datetime | None:
+    if value is None or str(value).strip().lower() in {"", "nat", "none", "nan"}:
+        return None
+    if isinstance(value, (int, float)) or (isinstance(value, str) and not re.search(r"\d{4}[-/年]\d{1,2}", value)):
+        return None
     parsed = pd.to_datetime(value, errors="coerce")
     if pd.isna(parsed):
-        return datetime.now()
+        return None
     if getattr(parsed, "tzinfo", None) is not None:
         parsed = parsed.tz_convert("Asia/Shanghai").tz_localize(None)
     return parsed.to_pydatetime().replace(microsecond=0)
@@ -85,7 +90,7 @@ def normalize_news_frame(frame: pd.DataFrame, source: str) -> list[dict[str, Any
         text = f"{title} {summary}"
         topics = extract_topics(text)
         sentiment, sentiment_score = classify_sentiment(text)
-        published = _published_at(row.get("发布时间") or row.get("时间") or row.get("发布日期"))
+        published = next((parsed for field in ("发布时间", "时间", "发布日期") if (parsed := _published_at(row.get(field))) is not None), None)
         normalized_title = re.sub(r"[^\w\u4e00-\u9fff]", "", title).lower()
         content_hash = hashlib.sha256(normalized_title.encode("utf-8")).hexdigest()
         articles.append(
@@ -96,6 +101,8 @@ def normalize_news_frame(frame: pd.DataFrame, source: str) -> list[dict[str, Any
                 "summary": summary[:1200],
                 "url": _clean_text(row.get("链接"))[:1000],
                 "published_at": published,
+                "published_at_status": "known" if published is not None else "unknown",
+                "fetched_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "topics": topics,
                 "sentiment": sentiment,
                 "sentiment_score": sentiment_score,
@@ -217,6 +224,9 @@ class MarketIntelligenceService:
             baselines = {}
             errors.append(f"热度历史：{type(exc).__name__}: {exc}")
         topics = aggregate_topic_heat(articles, discussions, baselines)
+        unknown_dates = sum(item["published_at"] is None for item in articles)
+        if unknown_dates:
+            errors.append(f"{unknown_dates}条资讯发布时间未知，仅作抓取观察，不按最新事件或已归档新闻解释")
         try:
             repository.save_news_articles(articles)
             repository.save_topic_heat(today, topics)
@@ -246,7 +256,7 @@ class MarketIntelligenceService:
     def _serialize_article(item: dict[str, Any]) -> dict[str, Any]:
         return {
             **{key: value for key, value in item.items() if key not in {"content_hash", "sentiment_score"}},
-            "published_at": item["published_at"].isoformat(timespec="seconds"),
+            "published_at": item["published_at"].isoformat(timespec="seconds") if item["published_at"] is not None else None,
         }
 
     @staticmethod
@@ -269,7 +279,7 @@ class MarketIntelligenceService:
                         existing["source"] = f"{existing['source']} / {source}"
             except Exception as exc:
                 errors.append(f"{source}：{type(exc).__name__}: {exc}")
-        return sorted(by_hash.values(), key=lambda item: item["published_at"], reverse=True)
+        return sorted(by_hash.values(), key=lambda item: item["published_at"] or datetime.min, reverse=True)
 
     @staticmethod
     def _load_discussions(errors: list[str]) -> list[dict[str, Any]]:
@@ -307,7 +317,8 @@ class MarketIntelligenceService:
         if not status["configured"]:
             raise RuntimeError(f"AI未配置：请在 services/api/.env 设置 {status['missing_env']}")
         breadth_version = tuple((key, value.get("generated_at")) for key, value in sorted(radar.get("market_breadth", {}).items()))
-        cache_key = f"v2:{mode}:{theme or 'market'}:{radar.get('generated_at')}:{intelligence.get('generated_at')}:{breadth_version}"
+        analysis_hash = hashlib.sha256(json.dumps(radar.get("verified_analysis"), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        cache_key = f"v3:{mode}:{theme or 'market'}:{radar.get('generated_at')}:{intelligence.get('generated_at')}:{breadth_version}:{analysis_hash}"
         cached = self._ai_cache.get(cache_key)
         if cached and time.monotonic() - cached[0] < 6 * 3600:
             return {**cached[1], "cached": True}
@@ -345,6 +356,7 @@ class MarketIntelligenceService:
             "model": status["model"],
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "cached": False,
+            "analysis_reference": radar.get("verified_analysis"),
         }
         self._ai_cache[cache_key] = (time.monotonic(), result)
         return result
@@ -367,6 +379,8 @@ def build_analysis_prompt(
                 "5日": item.get("return5"),
                 "20日": item.get("return20"),
                 "状态": item.get("state"),
+                "数据日期": item.get("trade_date"),
+                "来源": item.get("source") or (item.get("provenance") or {}).get("source_refs"),
                 "20日收盘区间": {
                     "低": min(recent_values) if recent_values else None,
                     "高": max(recent_values) if recent_values else None,
@@ -375,10 +389,16 @@ def build_analysis_prompt(
         )
     topics = intelligence.get("topics", [])[:10]
     breadth_context = (
-        f"成分股趋势广度：{radar.get('market_breadth') or '尚未计算，不得推断成分股恢复比例'}\n"
+        f"可追溯NDX分析快照：{json.dumps(radar.get('verified_analysis'), ensure_ascii=False)}\n"
+        "新三维只用上述快照；未提供、过期或不可用时明确缺失。引用analysis_id、数据日期、实际质量状态；"
+        "is_current_target为false时只能作为旧日观察，不能说成今天。不得以旧广度缓存补新Breadth。\n"
+        "旧版广度不进入本次AI证据，因其价格与质量口径未经新门禁确认。\n"
         "区分趋势、参与程度与回撤风险；超买可以与强趋势并存。"
         "板块当日涨跌家数占比不等于站上MA20/60的趋势广度。"
         "覆盖率不足80%时不得据此判断整个指数；纳斯达克100不等于纳斯达克综合指数。\n"
+        "新闻published_at为空表示发布时间未知，fetched_at只是采集时间，不得称其刚发生。"
+        "热度与词典情绪只是讨论代理，不等于盈利、估值或资金流；不要编造目标价或统计胜率。\n"
+        "不同市场收盘日和币种可能不同，不能把异步报价机械解释为同日因果或精确可交易收益。\n"
     )
     articles = intelligence.get("articles", [])[:15]
     if mode == "theme":

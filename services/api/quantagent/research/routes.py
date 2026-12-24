@@ -13,6 +13,8 @@ from quantagent.research.market import market_service
 from quantagent.research.breadth import breadth_service
 from quantagent.research.radar import radar_service
 from quantagent.research.validation import normalize_group_name, normalize_symbol
+from quantagent.research.analysis import AnalysisRuntimeConfig, get_analysis_service
+from quantagent.research.config import HistoryConfig
 
 router = APIRouter(prefix="/api/research", tags=["research"])
 
@@ -211,7 +213,7 @@ def market_ai_analysis(payload: AiAnalysisRequest) -> dict:
     if payload.mode == "theme" and not payload.theme:
         raise HTTPException(status_code=400, detail="theme is required for theme analysis")
     try:
-        radar = {**radar_service.snapshot(), "market_breadth": breadth_service.cached()}
+        radar = {**radar_service.snapshot(), "verified_analysis": ai_analysis_context()}
         intelligence = intelligence_service.snapshot(_repository())
         return intelligence_service.generate_ai_analysis(
             mode=payload.mode,
@@ -223,4 +225,23 @@ def market_ai_analysis(payload: AiAnalysisRequest) -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def ai_analysis_context() -> dict:
+    try:
+        runtime, history = AnalysisRuntimeConfig.from_env(), HistoryConfig.from_env()
+        if not runtime.enabled or not history.enabled:
+            return {"status": "disabled", "reason": "analysis_not_enabled_no_fetch"}
+        snapshot = get_analysis_service(runtime, history).latest()
+        return {"status": snapshot["status"], "analysis_id": snapshot["analysis_id"],
+                "as_of_trade_date": snapshot["metadata"]["as_of_trade_date"], "computed_at": snapshot["metadata"]["computed_at"],
+                "is_current_target": snapshot["is_current_target"], "input_batch_id": snapshot["metadata"]["input_batch_id"],
+                "quality_version": snapshot["metadata"]["quality_version"], "quality_status": snapshot["metadata"]["quality"]["status"],
+                "config_hash": snapshot["metadata"]["config_hash"], "source_refs": snapshot["metadata"]["source_refs"],
+                "algorithm_manifest": snapshot["metadata"]["algorithm_manifest"],
+                **{name: {key: snapshot[name].get(key) for key in ("score", "status", "state", "reasons", "notice", "metrics")} for name in ("trend", "risk", "breadth")}}
+    except LookupError:
+        return {"status": "not_computed", "reason": "no_existing_snapshot_no_fetch"}
+    except Exception:
+        return {"status": "unavailable", "reason": "analysis_read_failed_no_fallback_to_legacy"}
 

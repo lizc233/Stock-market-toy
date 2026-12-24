@@ -141,7 +141,9 @@ B3/B4已提供NDX独立Trend/Risk分析API、MySQL不可变归档及三维页面
 
 Windows也可先运行`stop.bat`，再双击`start-analysis.bat`启用分析版，无需手工修改`.env`。原`start.bat`保留普通启动行为。新电脑仍需先安装依赖、配置MySQL并完成显式迁移。阶段验收与剩余事项见[B阶段总结](docs/stage-b-summary.md)。
 
-下一阶段仍先审查、后确认改造：[Yahoo与广度源码审计](docs/yahoo-breadth-audit.md)、[101证券映射审计表](docs/yahoo-ndx-mapping-audit.csv)、[投资研究能力与页面规划](docs/investment-research-roadmap.md)。这些报告不代表已接入完整广度、估值/财报数据或新导航。
+源码审计及首轮改进已实施：[Yahoo与广度源码审计](docs/yahoo-breadth-audit.md)、[101证券映射审计表](docs/yahoo-ndx-mapping-audit.csv)、[投资研究能力与页面规划](docs/investment-research-roadmap.md)、[首轮交付记录](docs/research-upgrade-iteration-1.md)。新导航、主题核查模板和共享Yahoo请求准入已接入；完整广度、估值/财报及ETF净值数据尚未完成。
+
+顶部导航按功能分为市场总览、主题与行业、自选与产品、NDX研究、数据与设置，也可选“全部展开”。可直接访问`/research#ndx`；未访问的重量模块不随页面首次加载下载。AI只在按钮点击时调用，并显示新三维依据的快照ID/实际日期；旧广度不进入新AI证据。数据页可手动读取Yahoo请求分类，空数据不会自动称为限流。
 
 1. 双击 `start.bat`，打开 `http://127.0.0.1:3000/research`。
 2. 点击左侧分组，页面会自动获取该组行情。

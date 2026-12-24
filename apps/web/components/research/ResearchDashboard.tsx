@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -27,6 +27,7 @@ import {
 import Panel from "@/components/Panel";
 import DataQuality, { DataQualitySummary } from "@/components/research/DataQuality";
 import MarketDimensions from "@/components/research/MarketDimensions";
+import YahooDiagnostics from "@/components/research/YahooDiagnostics";
 import type { HistoryQuality, HistoryProvenance, SourceAttempt } from "@/lib/research/types";
 
 type WatchlistItem = {
@@ -224,7 +225,7 @@ type NewsArticle = {
   title: string;
   summary: string;
   url: string;
-  published_at: string;
+  published_at: string | null;
   topics: string[];
   sentiment: "偏多" | "偏空" | "中性";
 };
@@ -271,7 +272,11 @@ type AiResult = {
   model: string;
   generated_at: string;
   cached: boolean;
+  analysis_reference?: { analysis_id?: string | null; as_of_trade_date?: string; status: string; is_current_target?: boolean };
 };
+
+const RESEARCH_PAGES = [{ key: "overview", label: "市场总览" }, { key: "themes", label: "主题与行业" }, { key: "watchlist", label: "自选与产品" }, { key: "ndx", label: "NDX研究" }, { key: "data", label: "数据与设置" }, { key: "all", label: "全部展开" }] as const;
+type ResearchPage = typeof RESEARCH_PAGES[number]["key"];
 
 const API_BASE = process.env.NEXT_PUBLIC_RESEARCH_API_URL ?? "http://127.0.0.1:8420";
 
@@ -434,6 +439,20 @@ export default function ResearchDashboard() {
   const [breadths, setBreadths] = useState<Record<string, MarketBreadth>>({});
   const [breadthBusy, setBreadthBusy] = useState<string | null>(null);
   const [breadthError, setBreadthError] = useState("");
+  const [page, setPage] = useState<ResearchPage>("overview");
+  const [navigationReady, setNavigationReady] = useState(false);
+  const loadedSections = useRef(new Set<string>());
+  const visible = (...pages: ResearchPage[]) => page === "all" || pages.includes(page);
+
+  useEffect(() => {
+    const readLocation = () => {
+      const key = window.location.hash.slice(1);
+      setPage(RESEARCH_PAGES.find(item => item.key === key)?.key ?? "overview");
+      setNavigationReady(true);
+    };
+    readLocation(); window.addEventListener("hashchange", readLocation);
+    return () => window.removeEventListener("hashchange", readLocation);
+  }, []);
 
   const activeGroup = useMemo(
     () => groups.find((group) => group.id === activeGroupId) ?? groups[0] ?? null,
@@ -573,15 +592,24 @@ export default function ResearchDashboard() {
 
   useEffect(() => {
     void refresh();
-    void refreshRadar();
-    void refreshIntelligence();
-  }, [refresh, refreshRadar, refreshIntelligence]);
+  }, [refresh]);
 
   useEffect(() => {
+    if (!navigationReady) return;
+    if (["overview", "themes", "all"].includes(page) && !loadedSections.current.has("radar")) {
+      loadedSections.current.add("radar"); void refreshRadar();
+    }
+    if (["overview", "themes", "all"].includes(page) && !loadedSections.current.has("intelligence")) {
+      loadedSections.current.add("intelligence"); void refreshIntelligence();
+    }
+  }, [page, navigationReady, refreshRadar, refreshIntelligence]);
+
+  useEffect(() => {
+    if (!navigationReady || !["watchlist", "all"].includes(page)) return;
     setMarketResponse(null);
     if (activeGroup?.id) void refreshMarket(activeGroup.id);
     else setMarketResponse(null);
-  }, [activeGroup?.id, activeGroup?.items.length, refreshMarket]);
+  }, [activeGroup?.id, activeGroup?.items.length, refreshMarket, page, navigationReady]);
 
   useEffect(() => {
     if (!selectedBoard) return;
@@ -697,19 +725,21 @@ export default function ResearchDashboard() {
             className="btn btn-secondary"
             onClick={() => {
               void refresh();
-              void refreshRadar(true);
-              void refreshIntelligence(true);
-              if (activeGroup?.id) void refreshMarket(activeGroup.id, true);
+              if (visible("overview", "themes")) { void refreshRadar(true); void refreshIntelligence(true); }
+              if (visible("watchlist") && activeGroup?.id) void refreshMarket(activeGroup.id, true);
             }}
             disabled={busy || radarBusy || intelligenceBusy || marketBusy}
           >
-            <RefreshCw className={busy || radarBusy || intelligenceBusy || marketBusy ? "animate-spin" : ""} /> 刷新全部
+            <RefreshCw className={busy || radarBusy || intelligenceBusy || marketBusy ? "animate-spin" : ""} /> 刷新当前分区
           </button>
         </div>
+        <nav aria-label="研究功能导航" className="mx-auto flex max-w-[1680px] flex-wrap gap-2 px-5 pb-4">
+          {RESEARCH_PAGES.map(item => <a key={item.key} href={`#${item.key}`} aria-current={page === item.key ? "page" : undefined} className={`btn h-9 ${page === item.key ? "btn-primary" : "btn-secondary"}`}>{item.label}</a>)}
+        </nav>
       </header>
 
       <main className="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 lg:p-5">
-        <section className="bento">
+        {visible("overview", "watchlist", "data") && <section className="bento">
           <div className="bento-tile">
             <div className="bento-head"><Database className="size-4" /> MySQL</div>
             <div className="bento-value">{health?.ok ? "已连接" : "未连接"}</div>
@@ -726,11 +756,11 @@ export default function ResearchDashboard() {
             <div className="bento-foot">支持拖拽排序</div>
           </div>
           <div className="bento-tile">
-            <div className="bento-head"><TrendingUp className="size-4" /> 技术状态</div>
+            <div className="bento-head"><TrendingUp className="size-4" /> 自选旧技术状态</div>
             <div className="bento-value num">{averageScore ?? "—"}</div>
-            <div className="bento-foot">转强 {bullishCount} / 有效 {validSnapshots.length}</div>
+            <div className="bento-foot">当前自选组 · 转强 {bullishCount} / 有效 {validSnapshots.length}</div>
           </div>
-        </section>
+        </section>}
 
         {message && (
           <div className="rounded-xl border border-down/40 bg-down-soft px-4 py-3 text-down">
@@ -752,7 +782,7 @@ export default function ResearchDashboard() {
           <DataIssueBanner message={intelligenceMessage} errors={intelligence?.errors} />
         )}
 
-        <Panel
+        {visible("overview") && <Panel
           title="市场总览与全球关联"
           sub={radar ? `${radar.sources.global} · ${radar.cached ? "缓存数据" : "刚刚更新"}` : "正在读取全球与A股关联市场"}
           action={(
@@ -798,11 +828,15 @@ export default function ResearchDashboard() {
               <div className="col-span-full px-4 py-10 text-center text-sm text-faint">首次加载可能需要十几秒，后续使用30分钟缓存。</div>
             )}
           </div>
-        </Panel>
+        </Panel>}
 
-        <DataQuality />
-        <MarketDimensions />
+        {visible("overview") && <Panel title="研究主线速览" sub="价格和新闻只是观察线索；盈利、估值及持续性仍需核查"><div className="grid gap-3 p-4 md:grid-cols-3">{intelligence?.topics.slice(0, 3).map(topic => <div key={topic.topic} className="rounded-xl border border-line p-3"><div className="font-semibold">{topic.topic}</div><p className="mt-2 text-xs leading-6 text-muted-foreground">{topic.top_headlines?.[0] ?? "尚无可核对标题"}</p><a href="#themes" className="mt-2 inline-block text-xs text-brand-ink">查看主题证据与反证核查 →</a></div>)}<p className="text-xs leading-6 text-faint">想判断主线能否持续：先看信息日期和一手来源，再核查订单、盈利传导和反证。当前热度不代表景气度或资金净流入。</p></div></Panel>}
+        {visible("data") && <DataQuality />}
+        {visible("data") && <YahooDiagnostics />}
+        {visible("ndx") && <MarketDimensions />}
 
+        {visible("data") && <>
+        <p className="rounded-xl border border-warn/40 p-4 text-sm leading-6 text-warn">下面为旧版广度观察工具，未通过新NDX三维的数据口径与完整性验收，不进入AI证据，不可与新Breadth评分视为同一结果。完整新广度仍受阻。</p>
         <Panel title="成分股趋势广度" sub="按需计算 · 缓存1小时 · 成分股收盘价严格高于各自MA20/60的等权占比">
           <div className="grid gap-3 p-3 lg:grid-cols-2">
             {([['nasdaq100', '纳斯达克100'], ['csi300', '沪深300']] as const).map(([key, name]) => {
@@ -842,7 +876,13 @@ export default function ResearchDashboard() {
           {breadthError && <div className="px-4 pb-4 text-sm text-warn">{breadthError}</div>}
           <div className="border-t border-line px-4 py-3 text-xs leading-5 text-faint">站上MA20比例≥65%标为广泛走强，≤35%标为参与偏弱，其余为分化。广度增强表示上涨扩散，不能保证随后上涨。只在点击时计算，无AI调用。</div>
         </Panel>
+        </>}
 
+        {visible("themes") && <>
+        <Panel title="主题证据与反证核查" sub="区分市场线索与投资假设：不把讨论热度当作盈利改善"><div className="grid gap-3 p-4 lg:grid-cols-2">{intelligence?.topics.slice(0, 4).map(topic => {
+          const articles = intelligence.articles.filter(article => article.topics.includes(topic.topic)).slice(0, 2);
+          return <article key={topic.topic} className="rounded-xl border border-line p-4 text-xs leading-6"><h3 className="text-sm font-semibold">{topic.topic}</h3><p className="mt-2 text-faint">已采集线索（不等于一手事实已核实）</p>{articles.map(article => <div className="mt-2" key={article.title}>{article.url ? <a href={article.url} target="_blank" rel="noreferrer" className="text-brand-ink">{article.title} ↗</a> : <span>{article.title}</span>}<p className="text-faint">{article.source} · {article.published_at ? formatDateTime(article.published_at) : "发布时间未知，不能视为新事件"}</p></div>)}{!articles.length && <p>暂无可引用新闻，不能推断驱动。</p>}<p className="mt-3 text-muted-foreground">待核查假设：报道中的订单、需求或政策，是否已经传导到收入、利润或现金流？当前未接入可验证财报/估值，不输出已兑现结论。</p><p className="mt-2 text-warn">反证清单：盈利未兑现、政策未落地、竞争压价、市场表现弱于基准。以上为核查方向，不代表这些事件已发生。</p><p className="mt-2 text-faint">下一步：打开原文核实日期和事实；记录观察依据，关注后续公告，而非只看当天热榜。</p></article>;
+        })}{!intelligence?.topics.length && <p className="text-sm text-faint">资讯尚未加载或不可用；不生成没有来源的主题结论。</p>}</div></Panel>
         <div className="grid gap-3 xl:grid-cols-2">
           {([
             ["A股行业强弱", radar?.industries ?? [], radar?.sources.industry],
@@ -1056,7 +1096,7 @@ export default function ResearchDashboard() {
                       <div className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{article.summary}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-[11px] text-faint">
-                      {formatDateTime(article.published_at)}
+                      {article.published_at ? formatDateTime(article.published_at) : "发布时间未知"}
                       {article.url && (
                         <a className="icon-btn" href={article.url} target="_blank" rel="noreferrer" title="打开原文">
                           <ExternalLink />
@@ -1077,7 +1117,7 @@ export default function ResearchDashboard() {
             : "只有点击按钮时才调用API"}
           >
             {aiResult ? (
-              <div className="whitespace-pre-wrap px-4 py-4 text-sm leading-7 text-muted-foreground">{aiResult.content}</div>
+              <div className="px-4 py-4 text-sm leading-7 text-muted-foreground"><p className="mb-3 text-xs text-faint">NDX依据：{aiResult.analysis_reference?.analysis_id ?? "没有可读新快照"} · 数据日期 {aiResult.analysis_reference?.as_of_trade_date ?? "未知"}{aiResult.analysis_reference?.is_current_target === false ? " · 旧日观察，不是当前行情" : ""}</p><div className="whitespace-pre-wrap">{aiResult.content}</div></div>
             ) : (
               <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-faint">
                 <Sparkles className="size-8" />
@@ -1087,7 +1127,10 @@ export default function ResearchDashboard() {
             )}
           </Panel>
         </div>
+        </>}
 
+        {visible("watchlist") && <>
+        <Panel title="境内产品研究核查" sub="尚未接入可靠估值与基金产品数据，不虚构溢价、股息率或盈利结论"><div className="grid gap-4 p-4 text-sm leading-7 md:grid-cols-2"><div><h3 className="font-semibold">纳指QDII ETF</h3><p className="text-muted-foreground">区分跟踪指数、场内价格和基金净值；核对净值/IOPV日期、美元人民币汇率、溢折价口径、费用与买卖价差。中国白天的市价不能简单与陈旧美元指数比较。</p></div><div><h3 className="font-semibold">银行与红利</h3><p className="text-muted-foreground">将PB与ROE、分红来源和持续性共同观察，核查净息差、不良与拨备。高股息或低PB不是低风险保证；以下旧技术分仅用于价格状态观察。</p></div></div></Panel>
         <div className="grid gap-3 xl:grid-cols-[280px_minmax(0,1fr)]">
           <Panel title="自选分组" sub="数据保存在本机 MySQL">
             <div className="p-3">
@@ -1285,6 +1328,7 @@ export default function ResearchDashboard() {
             <div className="border-t border-line px-4 py-3 text-xs leading-5 text-faint">趋势分仅由均线结构（70%）与MACD确认（30%）组成；RSI、KDJ、BOLL不再重复加分。超买与回撤风险单独展示。趋势确认至少需要65根日线，均线/MACD存在滞后；量能不等于市场广度。分数与阈值为透明观察规则，尚未经历史胜率验证。</div>
           </Panel>
         </div>
+        </>}
       </main>
       {selectedBoard && (
         <div

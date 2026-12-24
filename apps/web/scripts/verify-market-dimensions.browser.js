@@ -14,7 +14,7 @@ async (page) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const mock = (status, detail) => ({ status, contentType: "application/json", body: JSON.stringify({ detail }) });
   await page.setViewportSize({ width: 1280, height: 960 });
-  await page.reload();
+  await page.goto("http://127.0.0.1:3000/research#all");
   await runButton.waitFor({ state: "visible" });
   await page.waitForFunction(() => !document.querySelector('[data-testid="market-dimensions"] button')?.disabled);
   await record("initial load does not start analysis", async () => assert(submissions.length === 0, "Unexpected initial POST"));
@@ -136,7 +136,7 @@ async (page) => {
     await page.waitForTimeout(1800);
     assert(polls === count, "Polling continued after navigation");
     await page.unroute(runs); await page.unroute(progress);
-    await page.goto("http://127.0.0.1:3000/research"); await runButton.waitFor();
+    await page.goto("http://127.0.0.1:3000/research#all"); await runButton.waitFor();
   });
   assert(pageErrors.length === 0, JSON.stringify(pageErrors));
   return { checks, failures, uncaughtPageErrors: pageErrors, mockWarning: "Fault scenarios use browser routes; no real business database or source was stopped", analysisId: latest.analysis_id };

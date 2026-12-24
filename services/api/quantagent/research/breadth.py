@@ -133,16 +133,16 @@ class BreadthService:
             cached = self.cached().get(universe)
             if cached:
                 return {**cached, "cached": True}
-            import yfinance as yf
+            from quantagent.research.yahoo_gateway import yahoo_gateway
 
             symbols, source = self.members(universe)
             try:
-                probe = yf.download(tickers=[symbols[0]], period="6mo", interval="1d", auto_adjust=True,
+                probe = yahoo_gateway.download(consumer="legacy_breadth_probe", tickers=[symbols[0]], period="6mo", interval="1d", auto_adjust=True,
                                     progress=False, group_by="column", threads=False, timeout=10)
                 if probe.empty or not probe.notna().any().any():
                     frame = pd.DataFrame()
                 else:
-                    frame = yf.download(tickers=symbols, period="6mo", interval="1d", auto_adjust=True,
+                    frame = yahoo_gateway.download(consumer="legacy_breadth", tickers=symbols, period="6mo", interval="1d", auto_adjust=True,
                                         progress=False, group_by="column", threads=4, timeout=15)
             except Exception:
                 frame = pd.DataFrame()

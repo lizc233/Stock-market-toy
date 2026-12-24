@@ -215,6 +215,7 @@ class ResearchRepository:
                 raise
 
     def save_news_articles(self, articles: list[dict[str, Any]]) -> int:
+        articles = [item for item in articles if item.get("published_at") is not None]
         if not articles:
             return 0
         sql = """

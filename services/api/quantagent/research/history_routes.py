@@ -18,6 +18,13 @@ from quantagent.research.analysis_repository import AnalysisRepository
 router = APIRouter(prefix="/api/research", tags=["history-quality"])
 
 
+@router.get("/sources/yahoo")
+def yahoo_diagnostics() -> dict:
+    from quantagent.research.yahoo_gateway import yahoo_gateway
+
+    return yahoo_gateway.diagnostics()
+
+
 def enabled_config() -> HistoryConfig:
     try:
         config = HistoryConfig.from_env()
