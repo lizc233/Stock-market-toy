@@ -262,3 +262,20 @@ Git排障知识：工作区新增文件暂存A仍未进入HEAD；GitHub只显示
 新增共享入口/时间/AI上下文测试与导航浏览器脚本，原B4脚本调整为#all入口保留所有16项检查。最终232项离线测试、9项导航检查及16项旧浏览器检查通过；类型/独立构建通过，无新SQL/依赖/.env改动。真实只请求一个NVDA小窗口，本次库报告YFRateLimitError且进入冷却，未取得可验证行情；不能将此追认为历史所有失败根因。
 
 完整逐文件原因、真实证据哈希及限制见[research-upgrade-iteration-1.md](research-upgrade-iteration-1.md)。应用额外重试仍为0，HTTP包级限速/永久审计/强制取消/全量广度尚未实现，后续不能将首轮准入当完整供应商可靠性验收。
+
+## 三维阅读界面：摘要与证据分层
+
+用户要求不改内容、改善人类阅读后，新增前端`DimensionExplorer.tsx`及作用域CSS，替换`MarketDimensions.tsx`内部旧DimensionCard展示。外层所有运行、停止等待、轮询、缓存/归档和错误处理不变；子组件不访问数据源或API。
+
+```text
+原MarketDimensions快照状态（仍是同一API结果）
+  → DimensionExplorer三张独立摘要（原分数/状态，缺失无刻度）
+  → 本地选择trend/breadth/risk
+      → 关键指标：原始值亮点 + 全部指标按需展开
+      → 评分拆解：原components贡献条 + 原formula/terms
+      → 口径与证据：原窗口/预热/单位/公式/算法版本
+```
+
+不将视觉刻度当概率，不重算分数/阈值；MACD只把原5日差值画相对条形。去掉卡片内部长滚动区，用正常页面滚动和明确的详情入口。旧元数据、固定批次、原始公式/JSON及不可用原因仍可查看。
+
+新增浏览器逐字段一致性脚本，原B4脚本按新选择操作保留所有16项检查。阅读界面12项验证和旧16项回归通过、类型及构建通过，具体边界见[dimension-reading-interface.md](dimension-reading-interface.md)。本轮无SQL/.env/后端业务更改，没有重做Yahoo诊断或放宽广度门禁；源码及记录按授权同步GitHub。

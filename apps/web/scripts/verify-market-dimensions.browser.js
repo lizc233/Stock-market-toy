@@ -24,6 +24,7 @@ async (page) => {
     assert(!(await panel.getByRole("alert").count()), "Real analysis failed");
     assert((await panel.innerText()).includes("联合判断不完整"), "Missing incomplete breadth explanation");
     await panel.getByText("展开原始指标与公式 · Trend", { exact: true }).click();
+    await panel.getByRole("button", { name: "查看指标与证据 · Risk", exact: true }).click();
     await panel.getByText("展开原始指标与公式 · Risk", { exact: true }).click();
     assert((await panel.innerText()).includes("Wilder"), "Missing indicator method");
     await panel.screenshot({ path: "output/playwright/b4-desktop.png" });
