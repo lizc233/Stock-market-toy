@@ -10,6 +10,7 @@
 
 - `/research` 本地可视化页面。
 - NDX研究内的历史市场研究：手动从已存合格批次生成20日滚动观察、相似情景与分组统计；当前短样本，经典案例仍待核验，见[交付边界](docs/historical-research-first-delivery.md)。
+- 独立离线历史审计与金融统计验证：逐年基准、区块bootstrap、时间切分及结果限制见[本轮研究总结](docs/ndx-validation-results-and-closeout.md)；不代表评分已证明具有预测能力。
 - MySQL 动态自选分组、添加、删除与拖拽排序。
 - “自选与产品”手动加载两只境内纳指ETF的公开资料、费率与净值日期；实时溢价尚未验证，见[产品样板交付记录](docs/nasdaq-products-prototype.md)。
 - 自选分组行情刷新：股票使用新浪并以腾讯降级，ETF 使用新浪日线。
