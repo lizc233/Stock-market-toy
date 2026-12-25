@@ -29,6 +29,7 @@ import DataQuality, { DataQualitySummary } from "@/components/research/DataQuali
 import MarketDimensions from "@/components/research/MarketDimensions";
 import YahooDiagnostics from "@/components/research/YahooDiagnostics";
 import NasdaqProducts from "@/components/research/NasdaqProducts";
+import HistoricalStudy from "@/components/research/HistoricalStudy";
 import type { HistoryQuality, HistoryProvenance, SourceAttempt } from "@/lib/research/types";
 
 type WatchlistItem = {
@@ -835,6 +836,7 @@ export default function ResearchDashboard() {
         {visible("data") && <DataQuality />}
         {visible("data") && <YahooDiagnostics />}
         {visible("ndx") && <MarketDimensions />}
+        {visible("ndx") && <HistoricalStudy />}
 
         {visible("data") && <>
         <p className="rounded-xl border border-warn/40 p-4 text-sm leading-6 text-warn">下面为旧版广度观察工具，未通过新NDX三维的数据口径与完整性验收，不进入AI证据，不可与新Breadth评分视为同一结果。完整新广度仍受阻。</p>

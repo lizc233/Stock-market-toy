@@ -2,6 +2,12 @@
 
 本文用于接手开发和排障，记录实际实现，不把规划中的评分/回测写成已有功能。源码改动后应同步更新“修改记录”和验证边界。
 
+## 历史研究首版（已实现有限样本）
+
+用户确认后新增`study.py`纯计算/分组/距离检索、`study_store.py`只读批次选择和本地不可变gzip包、`study_routes.py`新路由；`HistoricalStudy.tsx`在NDX分区手动运行，加载只读已有档案。数据库无新DDL，原250日指标/评分函数原样复用；特征与后验分区，历史日期检索只用此前标准化参数和已成熟窗口。
+
+当前502日合格批次产生253评分日，3个60日间隔近邻样本；经典案例仅待核验入口，十年缺口仍未解决。研究目录`output/history-studies`不推Git，一个包约316KB，不逐日复制完整批次。完整来源、计算口径、调用图、接口、测试与未实现的长期统计内容见[historical-research-first-delivery.md](historical-research-first-delivery.md)。旧P0文档为当时审查/计划，不能将本轮部分实现当成完整长期研究已完成。
+
 ## P0历史研究可行性审查（仅方案，待确认）
 
 新增[p0-feasibility-and-history-plan.md](p0-feasibility-and-history-plan.md)。本轮未修改业务逻辑：只读数据库发现最长正式pass批次为502日；原始响应含2014年以来数据，但对其中十年的内存重审为degraded，缺2019-11-08。官方历史日历仍需补证，不能把原始CSV范围当成已合格研究范围。

@@ -55,6 +55,7 @@ from quantagent.observability import (
 from quantagent.research.routes import router as research_router
 from quantagent.research.history_routes import router as history_router
 from quantagent.research.analysis_routes import router as analysis_router
+from quantagent.research.study_routes import router as study_router
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -81,6 +82,7 @@ app.add_middleware(
 app.include_router(research_router)
 app.include_router(history_router)
 app.include_router(analysis_router)
+app.include_router(study_router)
 
 
 # --------------------------------------------------------------------------
